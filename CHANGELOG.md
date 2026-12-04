@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-04)
+
+- fix: use the api's lower-case type in the simulation sample
+
 ## 0.1.0 (2026-12-04)
 
 - First version of the PHP SDK: the card APIs, the Banking API and the sandbox simulations from one
