@@ -291,7 +291,7 @@ in major units (`45.0`).
 ```php
 $accepted = $client->sandbox->simulateTransaction([
     'cardId' => $cardId,
-    'type' => 'AUTHORIZATION',
+    'type' => 'authorization', // or 'settlement'
     'amount' => 4500,
 ]);
 ```

@@ -60,6 +60,11 @@ final class ReadmeHarness
             ]], '_links' => []], []],
             $path === '/webhooks' && $method === 'POST' => [201, ['id' => self::CARD, 'secret' => 'whsec_x'], ['Idempotent-Replayed' => 'true']],
             $path === '/network-bulk-feeds' => [201, ['id' => self::CARD, 'network' => 'MASTERCARD'], []],
+            // The sandbox refuses any other type with 400 (seen 2026-12-04: "`body.type` must be one of
+            // `authorization | settlement`"), so a README sample with another value fails here too.
+            $path === '/simulate/transactions'
+                && !in_array(json_decode((string) $request->getBody(), true)['type'] ?? null, ['authorization', 'settlement'], true)
+                => [400, ['title' => 'Bad Request', 'detail' => 'Request failed validation'], []],
             $path === '/simulate/transactions' => [202, ['transactionId' => self::CARD], []],
             str_starts_with($path, '/simulate/') => [202, null, []],
             $path === '/cards' => [200, ['_embedded' => ['cards' => [['id' => self::CARD]]], '_links' => []], []],
