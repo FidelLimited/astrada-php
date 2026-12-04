@@ -1,0 +1,444 @@
+{
+  "description": "Made by scripts/python_webhook_vectors.py with the Python SDK's astrada/webhooks.py.",
+  "pythonSdkCommit": "6ac3fb78701c6272c84fde8030bbdc9c87e69170",
+  "python": "3.14.6",
+  "secrets": {
+    "SECRET": "whsec_ + base64 of the bytes 0 to 31",
+    "OTHER_SECRET": "whsec_ + base64 of the bytes 1 to 32"
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "valid at the edge of the window (+300 s)",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300300,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "valid at the edge of the window (-300 s)",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733299700,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "svix-* headers",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "svix-id": "msg_python_1",
+        "svix-timestamp": "1733300000",
+        "svix-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "several signatures (secret rotation)",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v2,abc v1,dYCxCT47/CDQ5GoHre/wy30Yz9AoR1E2/SESzBi+K9Q= v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "bad signature (body changed)",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.35}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "No matching webhook signature"
+      }
+    },
+    {
+      "name": "signed with another secret",
+      "secret": "OTHER_SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "No matching webhook signature"
+      }
+    },
+    {
+      "name": "stale timestamp",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300301,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "The webhook timestamp is outside the accepted window"
+      }
+    },
+    {
+      "name": "timestamp in the future",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733299699,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "The webhook timestamp is outside the accepted window"
+      }
+    },
+    {
+      "name": "missing signature header",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "Missing webhook-id, webhook-timestamp or webhook-signature header"
+      }
+    },
+    {
+      "name": "timestamp not a number",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "soon",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "Invalid webhook-timestamp header"
+      }
+    },
+    {
+      "name": "timestamp with spaces (signed as sent)",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": " 1733300000 ",
+        "webhook-signature": "v1,JOAHLtZGvxLpg328mCKgkTIhyxQ79HlM9b7Y+L1vxJs=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_1",
+        "type": "transaction.created",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    },
+    {
+      "name": "signature without its padding",
+      "secret": "SECRET",
+      "payload": "{\"_links\":{\"self\":{\"href\":\"/transactions/0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\"}},\"id\":\"0b9c7e0e-6c1b-4c35-9a52-6a0f4e1f2a10\",\"merchantName\":\"Café €/Olá\",\"transactionAmount\":12.34}",
+      "headers": {
+        "webhook-id": "msg_python_1",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,qkIUbnsQh3zCKqqL6EMRQYw43nQClLU/1EaFWPkNA8A",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookVerificationError",
+        "message": "No matching webhook signature"
+      }
+    },
+    {
+      "name": "signed body that is not JSON",
+      "secret": "SECRET",
+      "payload": "not json",
+      "headers": {
+        "webhook-id": "msg_python_2",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,IUd1qM3JOxTJr48Vtc9cgiPJ5e4Mv99RrNQ+34dUC2w=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookNotJsonError",
+        "message": "The transaction.created delivery msg_python_2 is signed, but its body is not JSON"
+      }
+    },
+    {
+      "name": "body is not the kind its event type names",
+      "secret": "SECRET",
+      "payload": "{\"bankLinkId\":\"bl_123\",\"bankAccounts\":[]}",
+      "headers": {
+        "webhook-id": "msg_python_3",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,GfsFwXUCE8czmuIQDdLEcvQVp454dfNKfNQRqtR6WnA=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookEventTypeMismatchError",
+        "message": "The body does not have the shape of a transaction.created event (webhook-event-type is not signed)"
+      }
+    },
+    {
+      "name": "signed eventType disagrees with the header",
+      "secret": "SECRET",
+      "payload": "{\"eventType\":\"banklink.completed\",\"bankLinkId\":\"x\",\"bankAccounts\":[]}",
+      "headers": {
+        "webhook-id": "msg_python_4",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,yAY7yyax5V6qlvqMSBJ7W70QRD0BIJHfTikNqZC3RzE=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "transaction.created"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": false,
+        "error": "WebhookEventTypeMismatchError",
+        "message": "The webhook-event-type header says transaction.created but the signed body's eventType is banklink.completed"
+      }
+    },
+    {
+      "name": "bank link event",
+      "secret": "SECRET",
+      "payload": "{\"bankLinkId\":\"bl_123\",\"bankAccounts\":[]}",
+      "headers": {
+        "webhook-id": "msg_python_5",
+        "webhook-timestamp": "1733300000",
+        "webhook-signature": "v1,aRb1IiNViDT/XWUZ7LoTrV4Lppffjc9ELRTshhyZ+d0=",
+        "Content-Type": "application/json",
+        "webhook-event-type": "banklink.completed"
+      },
+      "now": 1733300000,
+      "expect": {
+        "ok": true,
+        "id": "msg_python_5",
+        "type": "banklink.completed",
+        "timestamp": 1733300000,
+        "unreadable": false
+      }
+    }
+  ],
+  "base64": [
+    {
+      "value": "",
+      "strict": "",
+      "lenient": ""
+    },
+    {
+      "value": "YQ",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YQ=",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YQ==",
+      "strict": "61",
+      "lenient": "61"
+    },
+    {
+      "value": "YQ===",
+      "strict": null,
+      "lenient": "61"
+    },
+    {
+      "value": "YQ=x=",
+      "strict": null,
+      "lenient": "610c"
+    },
+    {
+      "value": "=YQ==",
+      "strict": null,
+      "lenient": "61"
+    },
+    {
+      "value": "Y=Q=",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YWJj",
+      "strict": "616263",
+      "lenient": "616263"
+    },
+    {
+      "value": "YWJ=",
+      "strict": "6162",
+      "lenient": "6162"
+    },
+    {
+      "value": "YW J j",
+      "strict": null,
+      "lenient": "616263"
+    },
+    {
+      "value": "YWJj\n",
+      "strict": null,
+      "lenient": "616263"
+    },
+    {
+      "value": "YR==",
+      "strict": "61",
+      "lenient": "61"
+    },
+    {
+      "value": "Y",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YWJjZA",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YWJjZA=",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YWJjZA==",
+      "strict": "61626364",
+      "lenient": "61626364"
+    },
+    {
+      "value": "YWJjZA==x",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YW=Jj",
+      "strict": null,
+      "lenient": "616263"
+    },
+    {
+      "value": "a+b/",
+      "strict": "6be6ff",
+      "lenient": "6be6ff"
+    },
+    {
+      "value": "a-b_",
+      "strict": null,
+      "lenient": null
+    },
+    {
+      "value": "YQ==YQ==",
+      "strict": null,
+      "lenient": "610610"
+    },
+    {
+      "value": "!!YWJj!!",
+      "strict": null,
+      "lenient": "616263"
+    }
+  ]
+}

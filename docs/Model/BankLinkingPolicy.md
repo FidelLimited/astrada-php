@@ -1,0 +1,14 @@
+# # BankLinkingPolicy
+
+## Properties
+
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**accountTypes** | **string[]** | Account types selectable during bank linking. Enforced by the provider at link-token creation (Plaid account_filters: checking/savings → depository subtypes, credit → credit card); institutions offering none of the allowed types are hidden from institution search. Default: &#x60;[credit]&#x60;. | [optional]
+**pinnedInstitutionId** | **string** | Provider institution id to pre-select at link creation (e.g. &#x60;ins_10&#x60; for American Express). NOTE: Plaid&#39;s &#x60;institution_id&#x60; pre-selection is currently rejected on production (&#x60;INVALID_INSTITUTION&#x60;); this field is stored and forwarded only behind a provider capability flag; until the provider supports it, institution limiting is achieved with &#x60;plaidLinkCustomizationName&#x60; plus account-type filtering. | [optional]
+**plaidLinkCustomizationName** | **string** | Name of a Plaid Dashboard Link customization to pin on created link tokens (institution shortlist, Account Select mode). The customization must already exist for the account&#39;s Plaid client in the Plaid Dashboard. A &#x60;POST /bank-links&#x60; may name &#x60;amex_only&#x60; in &#x60;filters.linkCustomizationName&#x60;, which then takes this value&#39;s place, and a policy &#x60;amex_only&#x60; is not applied to a link whose &#x60;bin6&#x60; does not start with &#x60;3&#x60;. If Plaid refuses the name, &#x60;POST /bank-links&#x60; answers &#x60;403&#x60; &#x60;PLAID_CUSTOMIZATION_NOT_PROVISIONED&#x60;, except for &#x60;amex_only&#x60;, which is first retried once with the environment&#39;s pinned customization in its place, or with none. | [optional]
+**providers** | **string[]** | Open-banking provider allowlist for bank-link creation. Unset/&#x60;null&#x60; &#x3D; unrestricted: the client&#39;s requested &#x60;provider&#x60; governs, bounded only by which providers are enabled on the platform. Set: a &#x60;POST /bank-links&#x60; requesting a provider outside the list is rejected with &#x60;400&#x60;.  The &#x60;mastercard&#x60; provider is not yet available in every environment. In an environment without it, a &#x60;mastercard&#x60; link is refused with &#x60;400&#x60; &#x60;PROVIDER_NOT_SUPPORTED_FOR_COUNTRY&#x60;. | [optional]
+**defaultProvider** | **string** | Provider used when &#x60;POST /bank-links&#x60; doesn&#39;t name one. Unset/&#x60;null&#x60; &#x3D; the system default (&#x60;plaid&#x60;). | [optional]
+**defaultCountryCode** | **string** | ISO 3166-1 alpha-3 country used when &#x60;POST /bank-links&#x60; doesn&#39;t name one. Unset/&#x60;null&#x60; &#x3D; the system default (&#x60;USA&#x60;). | [optional]
+
+[[Back to Model list]](../../README.md#models) [[Back to API list]](../../README.md#endpoints) [[Back to README]](../../README.md)
