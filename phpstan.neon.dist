@@ -1,0 +1,15 @@
+# The hand-written code only: src/Api, src/Model, src/Banking, src/Sandbox and the generator's
+# support classes in src/ are generated (scripts/generate.sh) and not analysed here.
+parameters:
+    level: 8
+    paths:
+        - src/Client.php
+        - src/Environment.php
+        - src/Page.php
+        - src/Version.php
+        - src/Auth
+        - src/Exceptions
+        - src/Http
+        - src/Internal
+        - src/Resources
+        - src/Webhook

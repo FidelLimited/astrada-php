@@ -1,0 +1,7 @@
+# Changelog
+
+## 0.1.0 (2026-12-04)
+
+- First version of the PHP SDK: the card APIs, the Banking API and the sandbox simulations from one
+  client, with sign-in and token caching, retries, idempotency keys on creates, typed errors and
+  webhook verification.
