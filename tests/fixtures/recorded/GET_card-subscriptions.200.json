@@ -1,0 +1,48 @@
+{
+  "method": "GET",
+  "path": "/card-subscriptions",
+  "status": 200,
+  "body": {
+    "totalItems": 397,
+    "_embedded": {
+      "cardSubscriptions": [
+        {
+          "bankAccountId": null,
+          "cardId": "00000000-0000-4000-8000-000000000004",
+          "createdAt": "2026-11-18T18:30:53.919Z",
+          "customerReferenceId": null,
+          "effectiveDate": "2026-11-18T18:30:53.912Z",
+          "enrollmentType": "cardholder-single",
+          "expirationDate": "2035-12-31T23:59:59.999Z",
+          "id": "00000000-0000-4000-8000-000000000005",
+          "networkBulkFeedId": null,
+          "state": "active",
+          "subaccountId": "00000000-0000-4000-8000-000000000006",
+          "updatedAt": "2026-11-18T18:30:59.786Z",
+          "_links": {
+            "self": {
+              "href": "/card-subscriptions/00000000-0000-4000-8000-000000000005"
+            },
+            "card": {
+              "href": "/cards/00000000-0000-4000-8000-000000000004"
+            },
+            "verifications": {
+              "href": "/card-verifications/3ds?cardId=00000000-0000-4000-8000-000000000004"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "last": {
+        "href": "/card-subscriptions?limit=50&offset=350"
+      },
+      "next": {
+        "href": "/card-subscriptions?limit=50&offset=50"
+      },
+      "self": {
+        "href": "/card-subscriptions?limit=50&offset=0"
+      }
+    }
+  }
+}

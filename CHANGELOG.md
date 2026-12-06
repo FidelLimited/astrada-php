@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (2026-12-06)
+
+- Maintenance release.
+
 ## 0.1.1 (2026-12-04)
 
 - fix: use the api's lower-case type in the simulation sample

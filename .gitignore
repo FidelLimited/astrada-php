@@ -3,3 +3,8 @@
 /.phpunit.cache/
 /.phpunit.result.cache
 .DS_Store
+
+# Written by the cookbook demos in examples/ when run from here; the first holds webhook secrets
+.astrada-webhooks.json
+.astrada-webhooks.json.tmp
+.astrada-demo*
