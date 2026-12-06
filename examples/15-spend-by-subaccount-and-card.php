@@ -74,8 +74,6 @@ final class SpendReport
 
 const NO_CARD = 'no-card';
 
-// cookbook:end report-types
-// cookbook:start totals
 /**
  * An API amount as exact decimal text, from its shortest form (0.1 stays "0.1"), never in exponent
  * form (1.0E-5 becomes "0.00001"). A missing amount counts as zero, so one incomplete transaction
@@ -140,6 +138,8 @@ function plusWhole(string $a, string $b): string
     return ($sum < 0 ? '-' : '') . substr($digits, 0, strlen($digits) - $places) . ($fraction === '' ? '' : '.' . $fraction);
 }
 
+// cookbook:end report-types
+// cookbook:start totals
 /** @param array<string, SpendTotals> $group */
 function add(array &$group, Transaction $transaction): void
 {
