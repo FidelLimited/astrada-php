@@ -23,7 +23,9 @@ use Psr\Http\Message\RequestInterface;
  * The handler's $event->data is typed by the event type: Transaction for transaction.created and
  * transaction.updated, TransactionMessage for transactionmessage.created, CardSubscription for
  * cardsubscription.*, Cardholder for cardholder.updated, and the parsed JSON (arrays) for the others.
- * '*' registers a handler for every event type.
+ * $event->payload() is the body as its event type's webhook payload model, for every event type
+ * (Webhooks::PAYLOAD_MODELS), such as Astrada\Model\BankLinkCompletedWebhookPayload for
+ * banklink.completed. '*' registers a handler for every event type.
  */
 final class WebhookHandler
 {

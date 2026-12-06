@@ -332,15 +332,30 @@ $client->sandbox->simulateBulkFeedFile('smartdata', 'NW-0001', ['cardCount' => 3
 
 `Astrada\Webhook\WebhookHandler` checks each delivery's signature with the webhook's `secret`
 (returned once when you create the webhook) and calls the handler you registered for its event
-type. The handler's `$event->data` is typed by the event type:
+type. Every event has a model: `$event->payload()` reads the body as its event type's webhook
+payload model. Pass the class you expect, `$event->payload(BankLinkCompletedWebhookPayload::class)`,
+to get it typed (`null` for an event of another type). `$event->data` is also typed by the event
+type, as it was before `payload()` existed:
 
-| Event type | `$event->data` |
-|---|---|
-| `transaction.created`, `transaction.updated` | `Astrada\Model\Transaction` |
-| `transactionmessage.created` | `Astrada\Model\TransactionMessage` |
-| `cardsubscription.created`, `cardsubscription.updated` | `Astrada\Model\CardSubscription` |
-| `cardholder.updated` | `Astrada\Model\Cardholder` |
-| the other events | the parsed JSON (arrays) |
+| Event type | `$event->payload()` | `$event->data` |
+|---|---|---|
+| `transaction.created`, `transaction.updated` | `TransactionWebhookPayload` | `Astrada\Model\Transaction` |
+| `transactionmessage.created` | `TransactionMessageWebhookPayload` | `Astrada\Model\TransactionMessage` |
+| `cardsubscription.created`, `cardsubscription.updated` | `CardSubscriptionWebhookPayload` | `Astrada\Model\CardSubscription` |
+| `cardholder.updated` | `CardholderWebhookPayload` | `Astrada\Model\Cardholder` |
+| `banklink.completed` | `BankLinkCompletedWebhookPayload` | the parsed JSON (arrays) |
+| `bankaccount.state_changed` | `BankAccountStateChangedWebhookPayload` | the parsed JSON (arrays) |
+| `banktransaction.created` | `BankTransactionCreatedWebhookPayload` | the parsed JSON (arrays) |
+| `banktransaction.deleted` | `BankTransactionDeletedWebhookPayload` | the parsed JSON (arrays) |
+| `transaction.match.created` | `TransactionMatchCreatedWebhookPayload` | the parsed JSON (arrays) |
+| `transaction.match.deleted` | `TransactionMatchDeletedWebhookPayload` | the parsed JSON (arrays) |
+| `networkbulkfeed.statechanged` | `NetworkBulkFeedWebhookPayload` | the parsed JSON (arrays) |
+| `enrichment.merchant.created` | `MerchantEnrichmentWebhookPayload` | the parsed JSON (arrays) |
+
+The payload classes are in `Astrada\Model`; `Webhooks::PAYLOAD_MODELS` maps each event type to its
+class. `payload()` returns `null` for an event type this SDK does not know or a body that does not
+fit the model, and `$event->payloadProblem()` says why. A body that does not fit the payload model
+still reaches your handler, with `$event->data` and `$event->raw` as before.
 
 `'*'` registers a handler for every event type. It also gets a delivery this SDK cannot read
 (`$event->unreadable` is true and `$event->raw` is the parsed body), so it can store deliveries for
@@ -371,6 +386,7 @@ use Astrada\Exceptions\WebhookEventTypeMismatchException;
 use Astrada\Exceptions\WebhookNotJsonException;
 use Astrada\Exceptions\WebhookPayloadException;
 use Astrada\Exceptions\WebhookVerificationException;
+use Astrada\Model\BankLinkCompletedWebhookPayload;
 use Astrada\Webhook\WebhookEvent;
 use Astrada\Webhook\WebhookHandler;
 
@@ -381,6 +397,12 @@ $webhooks->on(EventType::TRANSACTION_CREATED, function (WebhookEvent $event): vo
 });
 $webhooks->on(EventType::CARD_SUBSCRIPTION_CREATED, function (WebhookEvent $event): void {
     echo 'card enrolled: ', $event->data->getCardId(), "\n";
+});
+$webhooks->on(EventType::BANK_LINK_COMPLETED, function (WebhookEvent $event): void {
+    $bankLink = $event->payload(BankLinkCompletedWebhookPayload::class);
+    foreach ($bankLink?->getBankAccounts() ?? [] as $bankAccount) {
+        echo 'bank account linked: ', $bankAccount->getId(), "\n";
+    }
 });
 
 function answerDelivery(WebhookHandler $webhooks, string $rawBody, array $headers): int
