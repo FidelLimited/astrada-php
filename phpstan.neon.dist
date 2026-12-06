@@ -6,6 +6,7 @@ parameters:
     paths:
         - src/Client.php
         - src/Environment.php
+        - src/Money.php
         - src/Page.php
         - src/Version.php
         - src/Auth

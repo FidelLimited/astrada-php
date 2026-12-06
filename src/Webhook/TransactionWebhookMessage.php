@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Astrada\Webhook;
 
+use Astrada\Internal\DateTimeText;
+
 /**
  * One of the transaction messages a transaction webhook carries in `_embedded.messages`.
  *
@@ -49,15 +51,14 @@ final class TransactionWebhookMessage
             throw new \InvalidArgumentException('_links is not an object');
         }
         $id = self::text($value, 'id');
-        if ($id !== null && !preg_match('/^(urn:)?(uuid:)?\{*[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}\}*\z/', $id)) {
+        if ($id !== null && !self::isUuid($id)) {
             throw new \InvalidArgumentException('id is not a UUID');
         }
         $dateTime = $value['dateTime'] ?? null;
         $parsed = null;
         // "" (the Mastercard clearing mapper can send it when it has no date) reads as null.
         if ($dateTime !== null && $dateTime !== '') {
-            if (!is_string($dateTime)
-                || !preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?\z/i', $dateTime)) {
+            if (!is_string($dateTime) || !self::isDateTime($dateTime)) {
                 throw new \InvalidArgumentException('dateTime is not a date and time');
             }
             try {
@@ -78,6 +79,50 @@ final class TransactionWebhookMessage
             self::text($value, 'transactionReference'),
             array_diff_key($value, array_flip($known)),
         );
+    }
+
+    /**
+     * The UUID forms Python's uuid.UUID() reads, as the Python SDK checks: 32 hex digits, with a
+     * hyphen allowed (not required) after the 8th, 12th, 16th and 20th; optionally after `urn:`
+     * and then `uuid:` (lower case), and between any number of `{` before and `}` after.
+     */
+    private static function isUuid(string $id): bool
+    {
+        if (str_starts_with($id, 'urn:')) {
+            $id = substr($id, 4);
+        }
+        if (str_starts_with($id, 'uuid:')) {
+            $id = substr($id, 5);
+        }
+        $id = rtrim(ltrim($id, '{'), '}');
+        $hex = 0;
+        $hyphenAfter = -1;
+        $length = strlen($id);
+        for ($i = 0; $i < $length; $i++) {
+            if ($id[$i] === '-') {
+                if (!in_array($hex, [8, 12, 16, 20], true) || $hyphenAfter === $hex) {
+                    return false;
+                }
+                $hyphenAfter = $hex;
+            } elseif (ctype_xdigit($id[$i])) {
+                $hex++;
+            } else {
+                return false;
+            }
+        }
+        return $hex === 32;
+    }
+
+    /**
+     * `YYYY-MM-DD`, then `T`, `t` or a space, then `HH:MM`, optional `:SS` with an optional
+     * fraction, and an optional `Z`, `z`, `+hh:mm` or `+hhmm` (or `-`).
+     */
+    private static function isDateTime(string $text): bool
+    {
+        $parts = DateTimeText::split($text);
+        return $parts !== null
+            && in_array($parts['separator'], ['T', 't', ' '], true)
+            && ($parts['fraction'] === null || $parts['seconds'] !== null);
     }
 
     /** @param array<array-key, mixed> $value */

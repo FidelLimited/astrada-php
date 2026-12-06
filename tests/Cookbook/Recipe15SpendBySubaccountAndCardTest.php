@@ -10,9 +10,7 @@ use Astrada\Tests\Support\MockApi;
 use Astrada\Tests\Support\MockCall;
 use PHPUnit\Framework\TestCase;
 
-use function Astrada\Examples\SpendBySubaccountAndCard\money;
-use function Astrada\Examples\SpendBySubaccountAndCard\plus;
-use function Astrada\Examples\SpendBySubaccountAndCard\plusWhole;
+use function Astrada\Examples\SpendBySubaccountAndCard\formatTotal;
 use function Astrada\Examples\SpendBySubaccountAndCard\spendReport;
 
 use const Astrada\Examples\SpendBySubaccountAndCard\NO_CARD;
@@ -50,12 +48,14 @@ final class Recipe15SpendBySubaccountAndCardTest extends TestCase
         $api = self::spendApi($pages);
         $report = spendReport($api->client, [Cookbook::SUBACCOUNT, Cookbook::OTHER_SUBACCOUNT], '2026-11-01', '2026-11-30');
         self::assertEquals([
-            Cookbook::SUBACCOUNT => ['USD' => new SpendTotals('60.8', '19.5', 10), 'EUR' => new SpendTotals('7.77', '0', 1)],
-            Cookbook::OTHER_SUBACCOUNT => ['JPY' => new SpendTotals('1200', '0', 1)],
+            Cookbook::SUBACCOUNT => ['USD' => new SpendTotals(6080, 1950, 10), 'EUR' => new SpendTotals(777, 0, 1)],
+            Cookbook::OTHER_SUBACCOUNT => ['JPY' => new SpendTotals(1200, 0, 1)],
         ], $report->bySubaccount);
-        self::assertSame('60.8', $report->bySubaccount[Cookbook::SUBACCOUNT]['USD']->settled);
-        self::assertEquals(['USD' => new SpendTotals('45', '0', 1), 'JPY' => new SpendTotals('1200', '0', 1)], $report->byCard[self::CARD_2]);
-        self::assertEquals(['USD' => new SpendTotals('8', '0', 1)], $report->byCard[NO_CARD]);
+        self::assertSame(6080, $report->bySubaccount[Cookbook::SUBACCOUNT]['USD']->settledMinor);
+        self::assertSame('USD 60.8', formatTotal('USD', $report->bySubaccount[Cookbook::SUBACCOUNT]['USD']->settledMinor));
+        self::assertSame('JPY 1200', formatTotal('JPY', 1200));
+        self::assertEquals(['USD' => new SpendTotals(4500, 0, 1), 'JPY' => new SpendTotals(1200, 0, 1)], $report->byCard[self::CARD_2]);
+        self::assertEquals(['USD' => new SpendTotals(800, 0, 1)], $report->byCard[NO_CARD]);
         self::assertSame(['listTransactions', 'listTransactions', 'listTransactions'], $api->operations());
         self::assertSame(Cookbook::SUBACCOUNT, $api->calls[0]->query('subaccountId'));
         self::assertSame('desc', $api->calls[0]->query('order'));
@@ -70,7 +70,7 @@ final class Recipe15SpendBySubaccountAndCardTest extends TestCase
             self::spend(['status' => 'PENDING', 'cardholderBillingSettledAmount' => null, 'cardholderBillingHoldAmount' => 4]),
         ]]]);
         $report = spendReport($api->client, [Cookbook::SUBACCOUNT], '2026-11-01', '2026-11-30');
-        self::assertEquals(['USD' => new SpendTotals('0', '4', 1)], $report->bySubaccount[Cookbook::SUBACCOUNT]);
+        self::assertEquals(['USD' => new SpendTotals(0, 400, 1)], $report->bySubaccount[Cookbook::SUBACCOUNT]);
     }
 
     public function testStopsAtTheLookbackAndSendsTheCardFilter(): void
@@ -82,74 +82,43 @@ final class Recipe15SpendBySubaccountAndCardTest extends TestCase
         ]];
         $api = self::spendApi($pages);
         $report = spendReport($api->client, [Cookbook::SUBACCOUNT], '2026-11-01', '2026-11-30', cardId: self::CARD_1);
-        self::assertEquals(new SpendTotals('1', '0', 1), $report->bySubaccount[Cookbook::SUBACCOUNT]['USD']);
+        self::assertEquals(new SpendTotals(100, 0, 1), $report->bySubaccount[Cookbook::SUBACCOUNT]['USD']);
         self::assertSame(['listTransactions'], $api->operations(), 'no page after the look-back is read');
         self::assertSame(self::CARD_1, $api->calls[0]->query('cardId'));
 
         $api = self::spendApi($pages);
         $everything = spendReport($api->client, [Cookbook::SUBACCOUNT], '2026-11-01', '2026-11-30', lookbackDays: null);
-        self::assertSame('5', $everything->bySubaccount[Cookbook::SUBACCOUNT]['USD']->settled);
+        self::assertSame(500, $everything->bySubaccount[Cookbook::SUBACCOUNT]['USD']->settledMinor);
         self::assertSame(['listTransactions', 'listTransactions'], $api->operations());
     }
 
-    public function testTheMoneyArithmeticIsExact(): void
+    public function testTotalsAreWholeMinorUnitsSoTheSumsAreExact(): void
     {
-        self::assertSame('0.1', money(0.1));
-        self::assertSame('45.0', money(45.0));
-        self::assertSame('45', money(45));
-        self::assertSame('0.0', money(null));
-        self::assertSame('0.3', plus(money(0.1), money(0.2))); // 0.1 + 0.2 as floats is 0.30000000000000004
-        self::assertSame('0', plus('-5.5', '5.5'));
-        self::assertSame('-0.25', plus('0', '-0.25'));
-        self::assertSame('1200', plus('0', money(1200.0)));
-        self::assertSame('100.01', plus('99.995', '0.015'));
-    }
-
-    public function testAmountsInExponentFormAreWrittenOutAndDoNotStopTheReport(): void
-    {
-        self::assertSame('1000000000000000.0', money(1.0E+15)); // written out already, like '45.0'
-        self::assertSame('0.00001', money(1.0E-5));
-        self::assertSame('-0.00000025', money(-2.5E-7));
-        self::assertSame('12340000000000000.0', money(1.234E+16));
-        self::assertSame('150000000000000000000', money(1.5E+20));
+        // 0.1 + 0.2 as floats is 0.30000000000000004; as cents it is 30.
         $api = self::spendApi([Cookbook::SUBACCOUNT => [[
-            self::spend(['cardholderBillingSettledAmount' => 1.0E-5]),
-            self::spend(['cardholderBillingSettledAmount' => 2.5]),
+            self::spend(['cardholderBillingSettledAmount' => 0.1]),
+            self::spend(['cardholderBillingSettledAmount' => 0.2]),
+            self::spend(['cardholderBillingSettledAmount' => -5.5]),
+            self::spend(['cardholderBillingSettledAmount' => 5.5]),
+            self::spend(['cardholderBillingCurrency' => 'KWD', 'cardholderBillingSettledAmount' => 1.005]),
         ]]]);
         $report = spendReport($api->client, [Cookbook::SUBACCOUNT], '2026-11-01', '2026-11-30');
-        self::assertEquals(['USD' => new SpendTotals('2.50001', '0', 2)], $report->bySubaccount[Cookbook::SUBACCOUNT]);
+        self::assertEquals(['USD' => new SpendTotals(30, 0, 4), 'KWD' => new SpendTotals(1005, 0, 1)],
+            $report->bySubaccount[Cookbook::SUBACCOUNT]);
+        self::assertSame('USD 0.3', formatTotal('USD', 30));
+        self::assertSame('USD -0.25', formatTotal('USD', -25));
+        self::assertSame('KWD 1.005', formatTotal('KWD', 1005));
     }
 
-    public function testALongRoundingTailIsAddedExactlyOrRefusedNeverCut(): void
+    public function testAmountsInExponentFormDoNotStopTheReport(): void
     {
-        // 0.1 + 0.2 in floating point: its shortest text has 17 decimals.
-        $tail = money(0.1 + 0.2);
-        self::assertSame('0.30000000000000004', $tail);
-        self::assertSame('0.30000000000000004', plusWhole('0', $tail));
-        self::assertSame('0.000000000000000001', plusWhole('0', '0.000000000000000001'), 'leading zeros are not digits that overflow');
-        // Lined up with 1234.5 it needs 21 digits: more than a PHP integer holds. Without bcmath it
-        // throws; it never comes back as a clamped, wrong total.
-        try {
-            plusWhole('1234.5', $tail);
-            self::fail('expected the 18-digit guard to throw');
-        } catch (\OverflowException $e) {
-            self::assertStringContainsString('more than 18 digits', $e->getMessage());
-        }
-        try {
-            plusWhole('1234567890123456789', '1');
-            self::fail('expected the 18-digit guard to throw');
-        } catch (\OverflowException $e) {
-            self::assertStringContainsString('bcmath', $e->getMessage());
-        }
-        self::assertSame('999999999999999999', plusWhole('999999999999999998', '1'));
-        // plus() takes bcadd when the extension is loaded (the CI images have it), else the guard.
-        if (extension_loaded('bcmath')) {
-            self::assertSame('1234.80000000000000004', plus('1234.5', $tail));
-            self::assertSame('0', plus('-5.5', '5.5'));
-        } else {
-            $this->expectException(\OverflowException::class);
-            plus('1234.5', $tail);
-        }
+        $api = self::spendApi([Cookbook::SUBACCOUNT => [[
+            self::spend(['cardholderBillingSettledAmount' => 1.0E-5]), // less than half a cent: 0
+            self::spend(['cardholderBillingSettledAmount' => 2.5]),
+            self::spend(['cardholderBillingSettledAmount' => 1.0E+15]),
+        ]]]);
+        $report = spendReport($api->client, [Cookbook::SUBACCOUNT], '2026-11-01', '2026-11-30');
+        self::assertEquals(['USD' => new SpendTotals(100_000_000_000_000_250, 0, 3)], $report->bySubaccount[Cookbook::SUBACCOUNT]);
     }
 
     /**

@@ -144,21 +144,38 @@ final class Sender
             }
             return 'read';
         }
-        if (self::isTimeout($e)) {
+        // No cURL error code (another handler, such as Guzzle's StreamHandler). A timeout may have
+        // happened after the request went out, so it counts as 'read' (the safe side: not retried
+        // for a method that is not allowed); otherwise Guzzle's type says whether a connection was made.
+        if (self::mentionsTimeout($e)) {
             return 'read';
         }
         return $e instanceof ConnectException ? 'connect' : 'read';
     }
 
+    /**
+     * A timeout: cURL's CURLE_OPERATION_TIMEDOUT (28) in Guzzle's handler context, or a message that
+     * says so ("Operation timed out"), which is all a handler without codes (Guzzle's StreamHandler)
+     * gives. The message is read with plain string checks, as the code before them did with a regex.
+     */
     public static function isTimeout(\Throwable $e): bool
     {
         if ($e instanceof RequestException || $e instanceof ConnectException) {
-            $context = $e->getHandlerContext();
-            if (($context['errno'] ?? null) === self::TIMEOUT_ERRNO) {
+            if (($e->getHandlerContext()['errno'] ?? null) === self::TIMEOUT_ERRNO) {
                 return true;
             }
         }
-        return preg_match('/timed? ?out|timeout/i', $e->getMessage()) === 1;
+        return self::mentionsTimeout($e);
+    }
+
+    /**
+     * Whether the message, with its spaces removed and in lower case, holds "timedout" or "timeout"
+     * ("Operation timed out", "TIMEOUT"). As loose as the regex it replaces: "lifetime out" fits too.
+     */
+    private static function mentionsTimeout(\Throwable $e): bool
+    {
+        $text = str_replace(' ', '', strtolower($e->getMessage()));
+        return str_contains($text, 'timedout') || str_contains($text, 'timeout');
     }
 
     /** @param callable(\Throwable): \Throwable|null $noAnswer */

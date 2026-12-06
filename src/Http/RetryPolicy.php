@@ -105,8 +105,10 @@ final class RetryPolicy
         if ($value === null) {
             return null;
         }
-        if (preg_match('/^\s*[0-9]+\s*$/', $value)) {
-            return (float) (int) trim($value);
+        // Whole seconds: ASCII digits only, with any ASCII whitespace around them.
+        $seconds = trim($value, " \t\n\r\x0b\x0c");
+        if ($seconds !== '' && ctype_digit($seconds)) {
+            return (float) (int) $seconds;
         }
         $when = Numbers::parseHttpDate($value);
         if ($when === null) {

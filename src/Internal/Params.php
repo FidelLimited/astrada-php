@@ -118,8 +118,9 @@ final class Params
     }
 
     /**
-     * The JSON names of a model's required fields (php-nextgen lists each as "'<property>' can't be
-     * null" on an empty model).
+     * The JSON names of a model's required fields: those its empty instance reports as missing.
+     * php-nextgen reports each as "'<property>' can't be null"; the message for each of the model's
+     * own properties is built and compared whole, so no field name is read out of message text.
      *
      * @param class-string $class
      * @return list<string>
@@ -130,11 +131,15 @@ final class Params
         if (!method_exists($empty, 'listInvalidProperties') || !method_exists($class, 'attributeMap')) {
             return [];
         }
-        $map = $class::attributeMap();
+        $byProblem = [];
+        foreach ($class::attributeMap() as $property => $jsonName) {
+            $byProblem["'" . $property . "' can't be null"] = $jsonName;
+        }
         $fields = [];
         foreach ($empty->listInvalidProperties() as $problem) {
-            if (preg_match("/^'(.+)' can't be null$/", (string) $problem, $m)) {
-                $fields[] = $map[$m[1]] ?? $m[1];
+            $field = $byProblem[(string) $problem] ?? null;
+            if ($field !== null) {
+                $fields[] = $field;
             }
         }
         return $fields;

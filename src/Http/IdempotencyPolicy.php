@@ -38,8 +38,8 @@ final class IdempotencyPolicy
             $path = '/';
         }
         $verb = strtoupper($method);
-        foreach (IdempotentRoutes::ROUTES[$api] ?? [] as [$routeMethod, $pattern]) {
-            if ($routeMethod === $verb && preg_match($pattern, $path) === 1) {
+        foreach (IdempotentRoutes::ROUTES[$api] ?? [] as [$routeMethod, $template]) {
+            if ($routeMethod === $verb && RouteTemplate::matches($template, $path)) {
                 return true;
             }
         }

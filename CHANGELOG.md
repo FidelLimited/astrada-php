@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-06)
+
+- fix: read data without regular expressions
+
 ## 0.1.3 (2026-12-06)
 
 - Maintenance release.
