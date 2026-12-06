@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 (2026-12-06)
+
+- fix: let bankAccounts->update take one variant's fields as an array
+
 ## 0.1.4 (2026-12-06)
 
 - fix: read data without regular expressions

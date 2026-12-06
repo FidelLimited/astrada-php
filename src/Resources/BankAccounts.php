@@ -47,7 +47,17 @@ final class BankAccounts extends Resource
         $id = Params::id('bankAccountId', $bankAccountId);
         if (is_array($params)) {
             Variants::needsAVariant('UpdateBankAccount', $params, [Model\BankAccountCardsUpdate::class, Model\BankAccountDisconnect::class]);
-            $body = Params::body(Model\BankAccountUpdateParams::class, $params);
+            // Built as the variant the array is, then wrapped: the generated oneOf class requires every
+            // variant's fields at once, so ['cardIds' => [...]] alone was refused for a missing state.
+            $hasCards = array_key_exists('cardIds', $params);
+            $hasState = array_key_exists('state', $params);
+            if ($hasCards && !$hasState) {
+                $body = Variants::wrap(Params::body(Model\BankAccountCardsUpdate::class, $params), Model\BankAccountUpdateParams::class);
+            } elseif ($hasState && !$hasCards) {
+                $body = Variants::wrap(Params::body(Model\BankAccountDisconnect::class, $params), Model\BankAccountUpdateParams::class);
+            } else {
+                $body = Params::body(Model\BankAccountUpdateParams::class, $params);
+            }
         } elseif ($params instanceof Model\BankAccountUpdateParams) {
             $body = $params;
         } else {
