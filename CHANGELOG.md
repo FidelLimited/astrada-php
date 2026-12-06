@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-06)
+
+- feat: type every webhook event's payload
+
 ## 0.1.5 (2026-12-06)
 
 - fix: let bankAccounts->update take one variant's fields as an array

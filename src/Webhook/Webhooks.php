@@ -12,6 +12,7 @@ use Astrada\Http\RouteTemplate;
 use Astrada\Internal\DateTimeText;
 use Astrada\Internal\Numbers;
 use Astrada\Model;
+use Astrada\Model\ModelInterface;
 use Astrada\ObjectSerializer;
 use Psr\Http\Message\RequestInterface;
 
@@ -31,9 +32,10 @@ final class Webhooks
     public const DEFAULT_TOLERANCE_SECONDS = 300;
 
     /**
-     * The event types whose body is an API resource the SDK has a model for. The bodies of the other
-     * event types (bank linking, network bulk feeds, merchant enrichment) stay arrays in
-     * WebhookEvent::$data.
+     * The event types whose WebhookEvent::$data is the model of an API resource. $data for the other
+     * event types (bank linking, bank transactions, matches, network bulk feeds, merchant enrichment)
+     * is the parsed JSON (arrays); WebhookEvent::payload() reads every event type as its model in
+     * PAYLOAD_MODELS.
      */
     public const EVENT_MODELS = [
         'transactionmessage.created' => Model\TransactionMessage::class,
@@ -42,6 +44,27 @@ final class Webhooks
         'cardsubscription.created' => Model\CardSubscription::class,
         'cardsubscription.updated' => Model\CardSubscription::class,
         'cardholder.updated' => Model\Cardholder::class,
+    ];
+
+    /**
+     * The model of each event type's body, as api-spec's webhook payload schemas describe it:
+     * what WebhookEvent::payload() returns.
+     */
+    public const PAYLOAD_MODELS = [
+        'transactionmessage.created' => Model\TransactionMessageWebhookPayload::class,
+        'transaction.created' => Model\TransactionWebhookPayload::class,
+        'transaction.updated' => Model\TransactionWebhookPayload::class,
+        'cardsubscription.created' => Model\CardSubscriptionWebhookPayload::class,
+        'cardsubscription.updated' => Model\CardSubscriptionWebhookPayload::class,
+        'cardholder.updated' => Model\CardholderWebhookPayload::class,
+        'banklink.completed' => Model\BankLinkCompletedWebhookPayload::class,
+        'bankaccount.state_changed' => Model\BankAccountStateChangedWebhookPayload::class,
+        'banktransaction.created' => Model\BankTransactionCreatedWebhookPayload::class,
+        'banktransaction.deleted' => Model\BankTransactionDeletedWebhookPayload::class,
+        'transaction.match.created' => Model\TransactionMatchCreatedWebhookPayload::class,
+        'transaction.match.deleted' => Model\TransactionMatchDeletedWebhookPayload::class,
+        'networkbulkfeed.statechanged' => Model\NetworkBulkFeedWebhookPayload::class,
+        'enrichment.merchant.created' => Model\MerchantEnrichmentWebhookPayload::class,
     ];
 
     /**
@@ -106,7 +129,7 @@ final class Webhooks
             }
             $eventType = self::signedEventType($eventTypeHeader, $raw, $isObject, true);
             [$data, $problem] = self::eventData($eventType, $raw, $isObject);
-            return new WebhookEvent($msgId, $eventType, $sentAt, $data, $raw, $problem);
+            return new WebhookEvent($msgId, $eventType, $sentAt, $data, $raw, $problem, $isObject);
         }
         throw new WebhookVerificationException('No matching webhook signature');
     }
@@ -214,7 +237,7 @@ final class Webhooks
         // Checked for its shape when it arrived (verify()); here only a body's own eventType.
         $eventType = self::signedEventType($eventType, $raw, $isObject, false);
         [$data, $problem] = self::eventData($eventType, $raw, $isObject);
-        return new WebhookEvent($id, $eventType, $seconds, $data, $raw, $problem);
+        return new WebhookEvent($id, $eventType, $seconds, $data, $raw, $problem, $isObject);
     }
 
     /**
@@ -277,16 +300,32 @@ final class Webhooks
         if ($model === null || !$isObject || !is_array($raw)) {
             return [$raw, ''];
         }
+        [$data, $problem] = self::readModel($model, $raw);
+        // A body this SDK cannot read as the model still reaches the handler, as arrays.
+        return $data === null ? [$raw, $problem] : [$data, ''];
+    }
+
+    /**
+     * $raw (a parsed JSON object, as arrays) read as $model. Used by verify(), parseStored() and
+     * WebhookEvent::payload().
+     *
+     * @internal
+     * @template T of ModelInterface
+     * @param class-string<T> $model
+     * @param array<array-key, mixed> $raw
+     * @return array{0: T|null, 1: string} the model (null when the body does not fit) and what did not fit
+     */
+    public static function readModel(string $model, array $raw): array
+    {
         try {
             $json = json_decode(json_encode($raw, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
             $data = ObjectSerializer::deserialize($json, '\\' . $model);
             if ($data instanceof $model) {
                 return [$data, ''];
             }
-            return [$raw, 'the body does not fit the model'];
+            return [null, 'the body does not fit the model'];
         } catch (\Throwable $e) {
-            // A body this SDK cannot read as the model still reaches the handler, as arrays.
-            return [$raw, $e->getMessage()];
+            return [null, $e->getMessage()];
         }
     }
 

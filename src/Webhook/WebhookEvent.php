@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Astrada\Webhook;
 
+use Astrada\Model\ModelInterface;
+
 /**
  * A verified webhook delivery.
  *
@@ -24,6 +26,10 @@ namespace Astrada\Webhook;
  *   delivery first, then answer 5xx so Astrada delivers it again; answer 2xx only once it is
  *   stored
  * - $unreadableField and $unreadableProblem: when $unreadable, what did not fit
+ * - payload(): the body as the model of its event type's webhook payload schema, for every event
+ *   type (Webhooks::PAYLOAD_MODELS), such as Astrada\Model\BankLinkCompletedWebhookPayload for
+ *   banklink.completed; null for an event type this SDK does not know or a body that does not fit
+ *   (payloadProblem() says why). $data is unchanged by it
  */
 final class WebhookEvent
 {
@@ -34,6 +40,8 @@ final class WebhookEvent
     public bool $unreadable;
     public string $unreadableField = '';
     public string $unreadableProblem;
+    private ?ModelInterface $payload = null;
+    private ?string $payloadProblem = null;
 
     public function __construct(
         public readonly string $id,
@@ -42,6 +50,7 @@ final class WebhookEvent
         public readonly mixed $data,
         public readonly mixed $raw,
         string $problem = '',
+        private readonly ?bool $isObject = null,
     ) {
         [$this->messages, $this->unreadableMessages] = self::splitMessages($type, $raw);
         $model = Webhooks::EVENT_MODELS[$type ?? ''] ?? null;
@@ -49,6 +58,53 @@ final class WebhookEvent
         $this->unreadableProblem = $this->unreadable
             ? ($problem !== '' ? $problem : (is_array($raw) ? 'the body does not fit the model' : 'the body is not a JSON object'))
             : '';
+    }
+
+    /**
+     * The body as the model of its event type's webhook payload (Webhooks::PAYLOAD_MODELS): for
+     * example Astrada\Model\BankLinkCompletedWebhookPayload for banklink.completed and
+     * Astrada\Model\TransactionWebhookPayload for transaction.created. Read on the first call and
+     * kept.
+     *
+     * Pass the class you expect to get it typed: payload(BankLinkCompletedWebhookPayload::class)
+     * returns null when the event is of another type. Null too for an event type this SDK does not
+     * know, a body that is not a JSON object, and a body that does not fit the model
+     * (payloadProblem() says what did not fit). A body that does not fit here does not make the event
+     * $unreadable.
+     *
+     * @template T of ModelInterface
+     * @param class-string<T>|null $as the model class you expect
+     * @return ($as is null ? ModelInterface|null : T|null)
+     */
+    public function payload(?string $as = null): ?ModelInterface
+    {
+        if ($this->payloadProblem === null) {
+            $this->payloadProblem = '';
+            $model = Webhooks::PAYLOAD_MODELS[$this->type ?? ''] ?? null;
+            if ($model === null) {
+                $this->payloadProblem = 'this SDK has no payload model for the event type';
+            } elseif (!is_array($this->raw) || !($this->isObject ?? ($this->raw === [] || !array_is_list($this->raw)))) {
+                $this->payloadProblem = 'the body is not a JSON object';
+            } else {
+                [$this->payload, $this->payloadProblem] = Webhooks::readModel($model, $this->raw);
+            }
+        }
+        if ($as !== null && !$this->payload instanceof $as) {
+            return null;
+        }
+        return $this->payload;
+    }
+
+    /**
+     * Why payload() returns null: the event type has no payload model, the body is not a JSON
+     * object, or what in the body did not fit the model. Empty when payload() returns a model.
+     * Empty too when payload(SomeClass::class) returns null only because the event's model is
+     * another class: that is not a problem with the body.
+     */
+    public function payloadProblem(): string
+    {
+        $this->payload();
+        return (string) $this->payloadProblem;
     }
 
     /** @return array{0: list<TransactionWebhookMessage>, 1: list<mixed>} */
