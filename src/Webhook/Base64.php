@@ -20,7 +20,10 @@ final class Base64
      */
     public static function strict(string $value): ?string
     {
-        if (!preg_match('#^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z#', $value)) {
+        // Whole groups of four; the data part all alphabet; at most two '=' and only at the end.
+        $data = rtrim($value, '=');
+        $padding = strlen($value) - strlen($data);
+        if (strlen($value) % 4 !== 0 || $padding > 2 || strspn($data, self::ALPHABET) !== strlen($data)) {
             return null;
         }
         $decoded = base64_decode($value, true);

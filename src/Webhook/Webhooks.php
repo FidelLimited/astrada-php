@@ -8,6 +8,8 @@ use Astrada\Exceptions\ApiValueException;
 use Astrada\Exceptions\WebhookEventTypeMismatchException;
 use Astrada\Exceptions\WebhookNotJsonException;
 use Astrada\Exceptions\WebhookVerificationException;
+use Astrada\Http\RouteTemplate;
+use Astrada\Internal\DateTimeText;
 use Astrada\Internal\Numbers;
 use Astrada\Model;
 use Astrada\ObjectSerializer;
@@ -160,7 +162,7 @@ final class Webhooks
                 : ($body['id'] ?? null) !== null && ($body['messageType'] ?? null) !== null && array_key_exists('cardId', $body),
             'transaction.created', 'transaction.updated' => str_starts_with($href ?? '', '/transactions/'),
             'cardsubscription.created', 'cardsubscription.updated' => str_starts_with($href ?? '', '/card-subscriptions/'),
-            'cardholder.updated' => preg_match('#^/cards/[^/]+/cardholder\z#', $href ?? '') === 1,
+            'cardholder.updated' => RouteTemplate::matches('/cards/{cardId}/cardholder', $href ?? ''),
             'banklink.completed' => $has('bankLinkId', 'bankAccounts'),
             'bankaccount.state_changed' => $has('bankAccountId', 'state', 'previousState'),
             // A deleted body has a deletedAt, which a created one never has.
@@ -389,15 +391,17 @@ final class Webhooks
             }
             return (int) $timestamp;
         }
-        if (!preg_match('/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?)(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})\z/i', $timestamp, $m)) {
+        // YYYY-MM-DDTHH:MM, optional :SS and fraction (a fraction may follow HH:MM), then Z or an offset.
+        $parts = DateTimeText::split($timestamp);
+        if ($parts === null || $parts['separator'] !== 'T' || $parts['offset'] === null) {
             throw $refuse;
         }
-        $fraction = '.' . substr(str_pad($m[2] !== '' ? $m[2] : '0', 6, '0'), 0, 6);
-        $offset = strtoupper($m[3]) === 'Z' ? '+00:00' : $m[3];
+        $fraction = '.' . substr(str_pad($parts['fraction'] ?? '0', 6, '0'), 0, 6);
+        $offset = strtoupper($parts['offset']) === 'Z' ? '+00:00' : $parts['offset'];
         if (!str_contains($offset, ':')) {
             $offset = substr($offset, 0, 3) . ':' . substr($offset, 3);
         }
-        $clock = strlen($m[1]) > 16 ? $m[1] : $m[1] . ':00';
+        $clock = $parts['date'] . $parts['separator'] . $parts['clock'] . ':' . ($parts['seconds'] ?? '00');
         $date = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s.uP', $clock . $fraction . $offset);
         $errors = \DateTimeImmutable::getLastErrors();
         if ($date === false || (is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {

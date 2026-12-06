@@ -286,13 +286,18 @@ it may have reached the API.
 The sandbox can make test transactions on enrolled cards and simulate network bulk files (see
 [Sandbox API](https://docs.astrada.co/docs/sandbox-api)). Those methods are on `$client->sandbox`.
 The simulation's `amount` is in minor units (4500 is 45.00), while every amount the API returns is
-in major units (`45.0`).
+in major units (`45.0`). `Astrada\Money` converts between the two with each currency's decimals
+(`JPY` has none, `KWD` three): `Money::toMinorUnits(45, 'USD')` is `4500` (rounded half away from
+zero) and `Money::fromMinorUnits(4500, 'USD')` is `45.0`. To add amounts up exactly, add their minor
+units: whole numbers add exactly, floats do not (`0.1 + 0.2`).
 
 ```php
+use Astrada\Money;
+
 $accepted = $client->sandbox->simulateTransaction([
     'cardId' => $cardId,
     'type' => 'authorization', // or 'settlement'
-    'amount' => 4500,
+    'amount' => Money::toMinorUnits(45, 'USD'), // 4500
 ]);
 ```
 

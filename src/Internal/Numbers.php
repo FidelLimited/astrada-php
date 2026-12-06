@@ -12,20 +12,25 @@ namespace Astrada\Internal;
  */
 final class Numbers
 {
+    /** The whitespace Python's int() and float() strip (str.strip() of ASCII). */
+    private const WHITESPACE = " \t\n\r\x0b\x0c";
+
     /**
      * Python's float() of a header value: optional surrounding whitespace, a sign, digits with an
      * optional fraction and exponent, or inf/infinity/nan; null for anything else.
      */
     public static function parseFloat(string $value): ?float
     {
-        $text = trim($value, " \t\n\r\x0b\x0c");
-        if (preg_match('/^[+-]?(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*)?)?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?$/', $text)) {
+        $text = trim($value, self::WHITESPACE);
+        $unsigned = $text !== '' && ($text[0] === '+' || $text[0] === '-') ? substr($text, 1) : $text;
+        if (self::isDecimal($unsigned)) {
             return (float) str_replace('_', '', $text);
         }
-        if (preg_match('/^([+-]?)(inf|infinity)$/i', $text, $m)) {
-            return $m[1] === '-' ? -INF : INF;
+        $word = strtolower($unsigned);
+        if ($word === 'inf' || $word === 'infinity') {
+            return $text[0] === '-' ? -INF : INF;
         }
-        if (preg_match('/^[+-]?nan$/i', $text)) {
+        if ($word === 'nan') {
             return NAN;
         }
         return null;
@@ -37,8 +42,9 @@ final class Numbers
      */
     public static function parseInt(string $value): ?int
     {
-        $text = trim($value, " \t\n\r\x0b\x0c");
-        if (!preg_match('/^[+-]?\d(?:_?\d)*$/', $text)) {
+        $text = trim($value, self::WHITESPACE);
+        $unsigned = $text !== '' && ($text[0] === '+' || $text[0] === '-') ? substr($text, 1) : $text;
+        if (!self::isDigits($unsigned)) {
             return null;
         }
         $digits = str_replace('_', '', $text);
@@ -66,7 +72,7 @@ final class Numbers
     public static function parseHttpDate(string $value): ?float
     {
         $text = trim($value);
-        if ($text === '' || !preg_match('/[A-Za-z]{3}/', $text)) {
+        if (!self::hasThreeLettersInARow($text)) {
             return null;
         }
         foreach (['D, d M Y H:i:s T', 'D, d M Y H:i:s O', 'l, d-M-y H:i:s T', 'D M j H:i:s Y'] as $format) {
@@ -76,5 +82,55 @@ final class Numbers
             }
         }
         return null;
+    }
+    /**
+     * Digits with an optional fraction and exponent, unsigned: `1`, `1.`, `1.5`, `.5`, `1e3`,
+     * `1.5E-3`, with single underscores between digits (`1_000.000_1`).
+     */
+    private static function isDecimal(string $text): bool
+    {
+        $e = strcspn($text, 'eE');
+        if ($e < strlen($text)) {
+            $exponent = substr($text, $e + 1);
+            if ($exponent !== '' && ($exponent[0] === '+' || $exponent[0] === '-')) {
+                $exponent = substr($exponent, 1);
+            }
+            if (!self::isDigits($exponent)) {
+                return false;
+            }
+            $text = substr($text, 0, $e);
+        }
+        $dot = strpos($text, '.');
+        if ($dot === false) {
+            return self::isDigits($text);
+        }
+        $whole = substr($text, 0, $dot);
+        $fraction = substr($text, $dot + 1);
+        if ($whole === '') {
+            return self::isDigits($fraction);
+        }
+        return self::isDigits($whole) && ($fraction === '' || self::isDigits($fraction));
+    }
+
+    /** One or more ASCII digits, with single underscores between digits (`1_000`). */
+    private static function isDigits(string $text): bool
+    {
+        return $text !== '' && ctype_digit(str_replace('_', '', $text)) && $text[0] !== '_'
+            && !str_ends_with($text, '_') && !str_contains($text, '__');
+    }
+
+    /** Whether three ASCII letters stand next to each other somewhere in $text (a month or day name). */
+    private static function hasThreeLettersInARow(string $text): bool
+    {
+        $run = 0;
+        $length = strlen($text);
+        for ($i = 0; $i < $length; $i++) {
+            $ord = ord($text[$i]) | 0x20;
+            $run = $ord >= 0x61 && $ord <= 0x7a ? $run + 1 : 0;
+            if ($run === 3) {
+                return true;
+            }
+        }
+        return false;
     }
 }

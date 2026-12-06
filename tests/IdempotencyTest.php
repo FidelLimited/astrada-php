@@ -9,6 +9,7 @@ use Astrada\Exceptions\IdempotencyKeyInFlightException;
 use Astrada\Exceptions\IdempotencyKeyReusedException;
 use Astrada\Exceptions\ServerException;
 use Astrada\Http\IdempotentRoutes;
+use Astrada\Http\RouteTemplate;
 use Astrada\Model;
 use Astrada\Tests\Support\Fake;
 use GuzzleHttp\Exception\ConnectException;
@@ -73,9 +74,9 @@ final class IdempotencyTest extends TestCase
     {
         $covered = [];
         foreach (self::creates() as [$method, $path]) {
-            foreach (IdempotentRoutes::ROUTES['main'] as [$routeMethod, $pattern]) {
-                if ($routeMethod === $method && preg_match($pattern, $path) === 1) {
-                    $covered[$pattern] = true;
+            foreach (IdempotentRoutes::ROUTES['main'] as [$routeMethod, $template]) {
+                if ($routeMethod === $method && RouteTemplate::matches($template, $path)) {
+                    $covered[$template] = true;
                 }
             }
         }

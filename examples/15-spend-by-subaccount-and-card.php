@@ -29,10 +29,8 @@
  * margin; pass `lookbackDays: null` to read every transaction.
  *
  * Money: PHP has no built-in decimal type, and the SDK reads amounts as floats. So each amount is
- * turned into exact decimal text, from its shortest form (0.1 stays "0.1", never in exponent
- * form), and the texts are added with bcadd when the bcmath extension is loaded, else as whole
- * numbers with the decimals lined up (up to 18 digits; a longer total throws rather than come out
- * wrong). The totals are exact.
+ * turned into whole minor units (Money::toMinorUnits: cents for USD, none for JPY) and added as
+ * integers; the totals are exact.
  *
  * Scopes: transactions:read.
  * Environment: sandbox or production.
@@ -49,15 +47,16 @@ namespace Astrada\Examples\SpendBySubaccountAndCard;
 
 use Astrada\Client;
 use Astrada\Model\Transaction;
+use Astrada\Money;
 
 // cookbook:start report-types
-/** The spend of one group in one currency. Amounts are exact decimal text, such as "60.8". */
+/** The spend of one group in one currency, in minor units (cents for USD): exact. */
 final class SpendTotals
 {
     public function __construct(
-        public string $settled = '0',
-        // Pending spend: holds of PENDING transactions.
-        public string $pending = '0',
+        public int $settledMinor = 0,
+        // Pending spend (holds of PENDING transactions).
+        public int $pendingMinor = 0,
         // The transactions counted.
         public int $transactions = 0,
     ) {
@@ -74,79 +73,18 @@ final class SpendReport
 
 const NO_CARD = 'no-card';
 
-/**
- * An API amount as exact decimal text, from its shortest form (0.1 stays "0.1"), never in exponent
- * form (1.0E-5 becomes "0.00001"). A missing amount counts as zero, so one incomplete transaction
- * cannot stop the report.
- */
-function money(float|int|null $amount): string
-{
-    $text = is_int($amount) ? (string) $amount : var_export($amount ?? 0.0, true);
-    if (preg_match('/^(-?)(\d+)(?:\.(\d+))?E([+-]\d+)$/i', $text, $m) === 1) {
-        // Move the decimal point of the shortest form by the exponent, digit by digit.
-        $digits = $m[2] . $m[3];
-        $point = strlen($m[2]) + (int) $m[4];
-        $text = $m[1] . match (true) {
-            $point <= 0 => '0.' . str_repeat('0', -$point) . $digits,
-            $point >= strlen($digits) => $digits . str_repeat('0', $point - strlen($digits)),
-            default => substr($digits, 0, $point) . '.' . substr($digits, $point),
-        };
-        $text = str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
-        $text = preg_replace('/^(-?)0+(?=\d)/', '$1', $text) ?? $text;
-    }
-    if (preg_match('/^-?\d+(\.\d+)?$/', $text) !== 1) {
-        throw new \UnexpectedValueException('Not an amount: ' . $text);
-    }
-    return $text;
-}
-
-/** $a + $b, exact: with bcadd when the bcmath extension is loaded, else as whole numbers. */
-function plus(string $a, string $b): string
-{
-    if (!extension_loaded('bcmath')) {
-        return plusWhole($a, $b);
-    }
-    $decimals = static fn (string $x): int => ($dot = strpos($x, '.')) === false ? 0 : strlen($x) - $dot - 1;
-    /**
-     * @var numeric-string $a
-     * @var numeric-string $b
-     */
-    $sum = bcadd($a, $b, max($decimals($a), $decimals($b)));
-    $sum = str_contains($sum, '.') ? rtrim(rtrim($sum, '0'), '.') : $sum;
-    return $sum === '-0' ? '0' : $sum;
-}
-
-/**
- * $a + $b, exact, without bcmath: both are lined up to the same number of decimals and added as
- * whole numbers. A PHP integer holds 18 digits safely, so a longer one throws instead of being cut.
- */
-function plusWhole(string $a, string $b): string
-{
-    $decimals = static fn (string $x): int => ($dot = strpos($x, '.')) === false ? 0 : strlen($x) - $dot - 1;
-    $places = max($decimals($a), $decimals($b));
-    $whole = static function (string $x) use ($places, $decimals): int {
-        $aligned = str_replace('.', '', $x . str_repeat('0', $places - $decimals($x)));
-        if (strlen(ltrim($aligned, '-0')) > 18) {
-            throw new \OverflowException(sprintf('The total %s has more than 18 digits at %d decimals; install the bcmath '
-                . 'extension to add it exactly', $x, $places));
-        }
-        return (int) $aligned;
-    };
-    $sum = $whole($a) + $whole($b);
-    $digits = str_pad((string) abs($sum), $places + 1, '0', STR_PAD_LEFT);
-    $fraction = rtrim(substr($digits, strlen($digits) - $places), '0');
-    return ($sum < 0 ? '-' : '') . substr($digits, 0, strlen($digits) - $places) . ($fraction === '' ? '' : '.' . $fraction);
-}
-
 // cookbook:end report-types
 // cookbook:start totals
 /** @param array<string, SpendTotals> $group */
 function add(array &$group, Transaction $transaction): void
 {
-    $totals = $group[(string) $transaction->getCardholderBillingCurrency()] ??= new SpendTotals();
-    $totals->settled = plus($totals->settled, money($transaction->getCardholderBillingSettledAmount()));
+    $currency = (string) $transaction->getCardholderBillingCurrency();
+    $totals = $group[$currency] ??= new SpendTotals();
+    // A missing amount counts as zero. A missing or malformed currency stops the report with
+    // ApiValueException, as in the TypeScript recipe: amounts in an unknown currency cannot be added.
+    $totals->settledMinor += Money::toMinorUnits($transaction->getCardholderBillingSettledAmount() ?? 0, $currency);
     if ($transaction->getStatus() === 'PENDING') {
-        $totals->pending = plus($totals->pending, money($transaction->getCardholderBillingHoldAmount()));
+        $totals->pendingMinor += Money::toMinorUnits($transaction->getCardholderBillingHoldAmount() ?? 0, $currency);
     }
     $totals->transactions += 1;
 }
@@ -194,6 +132,12 @@ function spendReport(
 }
 // cookbook:end spend-report
 
+/** One total as text in major units, such as "USD 12.34". */
+function formatTotal(string $currency, int $minor): string
+{
+    return $currency . ' ' . Money::toDecimalString($minor, $currency);
+}
+
 function stop(string $message): never
 {
     fwrite(STDERR, $message . "\n");
@@ -226,8 +170,8 @@ function main(): void
     foreach (['subaccount' => $report->bySubaccount, 'card' => $report->byCard] as $title => $groups) {
         foreach ($groups as $groupId => $currencies) {
             foreach ($currencies as $currency => $totals) {
-                printf("%s %s settled %s %s pending %s %s (%d transactions)\n", $title, $groupId, $currency,
-                    $totals->settled, $currency, $totals->pending, $totals->transactions);
+                printf("%s %s settled %s pending %s (%d transactions)\n", $title, $groupId,
+                    formatTotal($currency, $totals->settledMinor), formatTotal($currency, $totals->pendingMinor), $totals->transactions);
             }
         }
     }

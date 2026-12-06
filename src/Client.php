@@ -10,6 +10,7 @@ use Astrada\Exceptions\SandboxOnlyException;
 use Astrada\Exceptions\UnexpectedScopesException;
 use Astrada\Http\ResponseInfo;
 use Astrada\Http\RetryPolicy;
+use Astrada\Http\RouteTemplate;
 use Astrada\Http\SandboxRoutes;
 use Astrada\Http\Sender;
 use Astrada\Http\Transport;
@@ -237,8 +238,8 @@ final class Client
         $verb = strtoupper($method);
         $api = 'main';
         $sandboxOnly = false;
-        foreach (SandboxRoutes::ROUTES as [$routeMethod, $pattern]) {
-            if ($routeMethod === $verb && preg_match($pattern, $decoded) === 1) {
+        foreach (SandboxRoutes::ROUTES as [$routeMethod, $template]) {
+            if ($routeMethod === $verb && RouteTemplate::matches($template, $decoded)) {
                 $sandboxOnly = true;
             }
         }
@@ -307,7 +308,7 @@ final class Client
                 throw new UnexpectedScopesException([], "The login did not state the scopes of the SDK client's token, so "
                     . 'allowedScopes cannot be checked (the token is not returned).');
             }
-            $scopes = preg_split('/\s+/', trim($token->scope)) ?: [];
+            $scopes = self::words($token->scope);
             $extra = array_values(array_unique(array_diff($scopes, $allowedScopes)));
             sort($extra);
             if ($extra !== []) {
@@ -316,6 +317,18 @@ final class Client
             }
         }
         return $token->accessToken;
+    }
+
+    /**
+     * The scopes of a token's space-separated scope text: split at any run of ASCII whitespace
+     * (space, tab, line feed, carriage return, vertical tab, form feed), empty pieces left out.
+     *
+     * @return list<string>
+     */
+    private static function words(string $text): array
+    {
+        $spaced = strtr(trim($text), "\t\n\r\x0b\x0c", '     ');
+        return array_values(array_filter(explode(' ', $spaced), static fn (string $word): bool => $word !== ''));
     }
 
     /**
