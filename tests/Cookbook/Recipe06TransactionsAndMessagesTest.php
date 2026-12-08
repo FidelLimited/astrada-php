@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Astrada\Tests\Cookbook;
 
 use Astrada\Model\Link;
+use Astrada\Model\Transaction;
+use Astrada\Model\TransactionLinks;
+use Astrada\Resources\Transactions;
 use Astrada\Tests\Support\Cookbook;
 use Astrada\Tests\Support\MockApi;
 use Astrada\Tests\Support\MockCall;
 use PHPUnit\Framework\TestCase;
 
-use function Astrada\Examples\TransactionsAndMessages\messageIdOf;
 use function Astrada\Examples\TransactionsAndMessages\transactionsWithMessages;
 
 require_once Cookbook::EXAMPLES . '/06-transactions-and-messages.php';
@@ -69,35 +71,30 @@ final class Recipe06TransactionsAndMessagesTest extends TestCase
         self::assertSame([self::T1], $ids);
         self::assertSame(['listTransactions', 'getTransactionMessage', 'getTransactionMessage'], $api->operations());
 
-        self::assertSame('abc', messageIdOf(new Link(['href' => '/transaction-messages/abc'])));
-        self::assertSame('def', messageIdOf(new Link(['href' => 'https://api.example/transaction-messages/def?x=1'])));
-        try {
-            messageIdOf(new Link(['href' => '']));
-            self::fail('expected no message id');
-        } catch (\InvalidArgumentException $e) {
-            self::assertStringContainsString('No message id', $e->getMessage());
-        }
+        // The ids the recipe reads come from the links, as Transactions::messageIds() reads them.
+        $links = [new Link(['href' => '/transaction-messages/abc']), new Link(['href' => 'https://api.example/transaction-messages/def?x=1']),
+            new Link(['href' => ''])];
+        $transaction = new Transaction(['links' => new TransactionLinks(['messages' => $links])]);
+        self::assertSame(['abc', 'def'], Transactions::messageIds($transaction));
     }
 
     /**
-     * Where PHP differs: the other SDKs read a link sent as a bare path ("/transaction-messages/x",
-     * as the API has sent a message's self link) as its href. This SDK reads it as a Link with no
-     * href, so the recipe stops with "No message id" rather than guess. Real transactions list
-     * their messages as {"href": ...} objects (tests/fixtures/recorded).
+     * A link sent as a bare path ("/transaction-messages/x", as the API has sent a message's self
+     * link) reaches this SDK's model as a Link with no href, so it has no message id: the
+     * transaction is listed with no messages and nothing is fetched. Real transactions list their
+     * messages as {"href": ...} objects (tests/fixtures/recorded).
      */
-    public function testALinkSentAsABarePathHasNoMessageIdInThisSdk(): void
+    public function testALinkSentAsABarePathIsSkipped(): void
     {
         $api = new MockApi();
         $api->respond('listTransactions', 200, Cookbook::page('transactions', [
             array_replace(self::transaction(self::T1, []), ['_links' => ['messages' => ['/transaction-messages/' . self::M_AUTH]]]),
         ]));
-        try {
-            foreach (transactionsWithMessages($api->client, Cookbook::SUBACCOUNT) as $item) {
-                self::fail('expected the bare path to have no message id');
-            }
-        } catch (\InvalidArgumentException $e) {
-            self::assertStringContainsString('No message id', $e->getMessage());
+        $seen = [];
+        foreach (transactionsWithMessages($api->client, Cookbook::SUBACCOUNT) as $item) {
+            $seen[] = [$item->transaction->getId(), $item->messages];
         }
+        self::assertSame([[self::T1, []]], $seen);
         self::assertSame(['listTransactions'], $api->operations());
     }
 

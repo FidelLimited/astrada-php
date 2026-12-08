@@ -6,8 +6,8 @@
  * A transaction is the summary (status, amounts, merchant). Its messages are what the card
  * network sent: the authorization, then the clearing, a reversal or a refund. This reads every
  * transaction of a subaccount, page by page (newest first: `order: 'desc'`, by `createdAt`), and
- * for each one fetches the messages its `_links.messages` lists, in the order Astrada recorded
- * them (`createdDateTime`).
+ * for each one fetches the messages its `_links.messages` lists with
+ * $client->transactions->messages(), in the order Astrada recorded them (`createdDateTime`).
  *
  * A message's `dateTime` is the network's own value: Mastercard sends the merchant's local time
  * with no time zone, and clearings often carry 23:59:59 on their date. In PHP getDateTime() is a
@@ -29,11 +29,14 @@ declare(strict_types=1);
 namespace Astrada\Examples\TransactionsAndMessages;
 
 use Astrada\Client;
-use Astrada\Model\Link;
 use Astrada\Model\Transaction;
 use Astrada\Model\TransactionMessage;
 
 // cookbook:start message-ids
+// The message ids are the last path segment of each `_links.messages` link.
+// Transactions::messageIds($transaction) gives them in link order, so this code parses no URLs;
+// $client->transactions->messages($transaction) uses it.
+
 /** One transaction and its messages. */
 final class TransactionWithMessages
 {
@@ -43,18 +46,6 @@ final class TransactionWithMessages
         public readonly array $messages,
     ) {
     }
-}
-
-/** The message id at the end of a link. */
-function messageIdOf(Link $link): string
-{
-    $href = (string) $link->getHref();
-    $parts = array_filter(explode('/', explode('?', $href, 2)[0]), static fn (string $part): bool => $part !== '');
-    $messageId = end($parts);
-    if ($messageId === false) {
-        throw new \InvalidArgumentException('No message id in link ' . var_export($href, true));
-    }
-    return $messageId;
 }
 
 // cookbook:end message-ids
@@ -72,15 +63,9 @@ function transactionsWithMessages(Client $client, string $subaccountId, ?int $ma
     }
     $count = 0;
     foreach ($client->transactions->listAll(subaccountId: $subaccountId, order: 'desc', limit: 50) as $transaction) {
-        // One call per message, one at a time, which stays well clear of rate limits.
-        $messages = [];
-        foreach ($transaction->getLinks()?->getMessages() ?? [] as $link) {
-            $messages[] = $client->transactionMessages->get(messageIdOf($link));
-        }
-        // A message without createdDateTime goes last rather than failing the sort.
-        usort($messages, static fn (TransactionMessage $a, TransactionMessage $b): int =>
-            [$a->getCreatedDateTime() === null, $a->getCreatedDateTime()] <=> [$b->getCreatedDateTime() === null, $b->getCreatedDateTime()]);
-        yield new TransactionWithMessages($transaction, $messages);
+        // One call per message, one at a time, which stays well clear of rate limits. The messages
+        // come back oldest first; one without a createdDateTime goes last.
+        yield new TransactionWithMessages($transaction, $client->transactions->messages($transaction));
         if ($maxTransactions !== null && ++$count >= $maxTransactions) {
             return; // stops reading pages
         }

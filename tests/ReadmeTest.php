@@ -92,6 +92,9 @@ final class ReadmeTest extends TestCase
         self::assertStringContainsString('Not found: No such subaccount', $output);
         self::assertStringContainsString('transaction 9e4c1a52-7d3b-4f8e-a1c6-5b2d8e7f0a13', $output);
         self::assertStringContainsString('bl_northwind active', $output);
+        self::assertStringContainsString('card ending 4242', $output);
+        // The messages come back oldest first, whatever the link order.
+        self::assertStringContainsString("2 messages\nAUTH_REQU APPROVED\nFINL_ADVC APPROVED\n", $output);
         $keys = array_filter(array_map(static fn ($r) => $r->getHeaderLine('Idempotency-Key'), ReadmeHarness::$requests));
         self::assertContains('northwind-webhook-setup-1', $keys);
         self::assertContains('northwind-subaccount-42', $keys);
