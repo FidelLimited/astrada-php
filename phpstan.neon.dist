@@ -1,6 +1,7 @@
 # The hand-written code only: src/Api, src/Model, src/Banking, src/Sandbox and the generator's
 # support classes in src/ are generated (scripts/generate.sh) and not analysed here. The cookbook
-# recipes in examples/ are analysed too, as the other SDKs type-check theirs.
+# recipes in examples/ and the reference samples in examples/reference are analysed too, as the other
+# SDKs type-check theirs.
 parameters:
     level: 8
     paths:
