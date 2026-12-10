@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (2026-12-10)
+
+- Maintenance release.
+
 ## 0.3.2 (2026-12-10)
 
 - fix: update SDK from api-spec 0880735b67bc
