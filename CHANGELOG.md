@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-10)
+
+- fix: tell offset-less message times apart and read bare-path links
+
 ## 0.3.0 (2026-12-08)
 
 - feat: read message ids, messages and expanded resources simply

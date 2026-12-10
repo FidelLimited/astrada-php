@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Astrada\Webhook;
 
 use Astrada\Internal\DateTimeText;
+use Astrada\TransactionDateTime;
 
 /**
  * One of the transaction messages a transaction webhook carries in `_embedded.messages`.
@@ -13,8 +14,9 @@ use Astrada\Internal\DateTimeText;
  * `result`, `dateTime`, `approvalCode`, `transactionReference`), so every field may be missing.
  * Any other key the webhook sends is kept in $extra under its JSON name. $dateTime has no offset
  * for a Mastercard message (the merchant's local time, read in UTC), is in UTC for Visa and Amex,
- * and is in a zone the definition does not state for others; read the full message with
- * $client->transactionMessages->get() for the other fields.
+ * and is in a zone the definition does not state for others. $dateTimeAsSent keeps the text the
+ * webhook sent and says whether it had an offset (TransactionDateTime::hasOffset()). Read the full
+ * message with $client->transactionMessages->get() for the other fields.
  */
 final class TransactionWebhookMessage
 {
@@ -32,6 +34,7 @@ final class TransactionWebhookMessage
         public readonly ?string $approvalCode,
         public readonly ?string $transactionReference,
         public readonly array $extra = [],
+        public readonly ?TransactionDateTime $dateTimeAsSent = null,
     ) {
     }
 
@@ -56,6 +59,7 @@ final class TransactionWebhookMessage
         }
         $dateTime = $value['dateTime'] ?? null;
         $parsed = null;
+        $asSent = null;
         // "" (the Mastercard clearing mapper can send it when it has no date) reads as null.
         if ($dateTime !== null && $dateTime !== '') {
             if (!is_string($dateTime) || !self::isDateTime($dateTime)) {
@@ -66,6 +70,7 @@ final class TransactionWebhookMessage
             } catch (\Exception) {
                 throw new \InvalidArgumentException('dateTime is not a date and time');
             }
+            $asSent = TransactionDateTime::fromApi($dateTime);
         }
         $known = ['_links', 'id', 'messageType', 'network', 'result', 'dateTime', 'approvalCode', 'transactionReference'];
         return new self(
@@ -78,6 +83,7 @@ final class TransactionWebhookMessage
             self::text($value, 'approvalCode'),
             self::text($value, 'transactionReference'),
             array_diff_key($value, array_flip($known)),
+            $asSent,
         );
     }
 

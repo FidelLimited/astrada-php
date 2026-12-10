@@ -45,7 +45,8 @@ final class Transactions extends Resource
      */
     public static function messageIds(Model\Transaction $transaction): array
     {
-        // Typed as Link objects, but a link sent as a bare string can arrive as the string.
+        // The serializer reads a bare-path link as a Link with that href; a model built by hand
+        // may still hold the string, so both are read.
         /** @var array<mixed> $links */
         $links = $transaction->getLinks()?->getMessages() ?? [];
         $ids = [];

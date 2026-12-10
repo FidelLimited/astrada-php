@@ -10,10 +10,10 @@
  * $client->transactions->messages(), in the order Astrada recorded them (`createdDateTime`).
  *
  * A message's `dateTime` is the network's own value: Mastercard sends the merchant's local time
- * with no time zone, and clearings often carry 23:59:59 on their date. In PHP getDateTime() is a
- * \DateTime either way (a value with no offset is read in PHP's default time zone, so the clock
- * reading is kept but not the fact that it had no offset); the message's network says which it
- * is. Use the transaction's getTransactionOccurrenceDate() for the day of the purchase.
+ * with no time zone, and clearings often carry 23:59:59 on their date. getDateTime() is a
+ * \DateTime either way (a value with no offset is read in PHP's default time zone);
+ * TransactionDateTime::of() gives the text the API sent and hasOffset() says which it is. Use the
+ * transaction's getTransactionOccurrenceDate() for the day of the purchase.
  *
  * Scopes: transactions:read, transaction-messages:read.
  * Environment: sandbox or production.
@@ -31,6 +31,7 @@ namespace Astrada\Examples\TransactionsAndMessages;
 use Astrada\Client;
 use Astrada\Model\Transaction;
 use Astrada\Model\TransactionMessage;
+use Astrada\TransactionDateTime;
 
 // cookbook:start message-ids
 // The message ids are the last path segment of each `_links.messages` link.
@@ -108,12 +109,13 @@ function main(): void
         echo implode(' ', [$t->getTransactionOccurrenceDate()?->format('Y-m-d'), $t->getStatus(),
             $t->getTransactionHoldAmount(), $t->getTransactionCurrency(), $t->getDescriptor()]), "\n";
         foreach ($item->messages as $message) {
-            $when = $message->getDateTime();
+            $when = TransactionDateTime::of($message->getDateTime());
             // Mastercard sends the merchant's local time with no offset; Visa and Amex send UTC.
             $shown = match (true) {
                 $when === null => '',
-                $message->getNetwork() === 'MASTERCARD' => $when->format('Y-m-d\TH:i:s') . ' (local time)',
-                default => $when->format(DATE_ATOM),
+                !$when->isParsed() => $when->raw,
+                !$when->hasOffset() => $when->raw . ' (local time)',
+                default => $when->toDateTimeImmutable()?->format(DATE_ATOM) ?? $when->raw,
             };
             echo '   ', implode(' ', [$message->getMessageType(), $message->getResult(),
                 $message->getTransactionAmount(), $shown]), "\n";
