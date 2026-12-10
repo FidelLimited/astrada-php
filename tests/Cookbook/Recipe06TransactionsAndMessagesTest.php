@@ -80,22 +80,25 @@ final class Recipe06TransactionsAndMessagesTest extends TestCase
 
     /**
      * A link sent as a bare path ("/transaction-messages/x", as the API has sent a message's self
-     * link) reaches this SDK's model as a Link with no href, so it has no message id: the
-     * transaction is listed with no messages and nothing is fetched. Real transactions list their
-     * messages as {"href": ...} objects (tests/fixtures/recorded).
+     * link) is read as its href, as in the other SDKs' recipe tests, so its message is fetched.
      */
-    public function testALinkSentAsABarePathIsSkipped(): void
+    public function testALinkSentAsABarePathIsReadAsItsHref(): void
     {
         $api = new MockApi();
         $api->respond('listTransactions', 200, Cookbook::page('transactions', [
             array_replace(self::transaction(self::T1, []), ['_links' => ['messages' => ['/transaction-messages/' . self::M_AUTH]]]),
         ]));
-        $seen = [];
+        $api->respond('getTransactionMessage', 200, array_replace(
+            Cookbook::recorded('GET_transaction-messages_id.200.json'), ['id' => self::M_AUTH]));
+        $ids = [];
         foreach (transactionsWithMessages($api->client, Cookbook::SUBACCOUNT) as $item) {
-            $seen[] = [$item->transaction->getId(), $item->messages];
+            foreach ($item->messages as $message) {
+                $ids[] = $message->getId();
+            }
         }
-        self::assertSame([[self::T1, []]], $seen);
-        self::assertSame(['listTransactions'], $api->operations());
+        self::assertSame([self::M_AUTH], $ids);
+        self::assertSame(['listTransactions', 'getTransactionMessage'], $api->operations());
+        self::assertSame(self::M_AUTH, basename($api->calls[1]->path));
     }
 
     private static function transactionsApi(): MockApi

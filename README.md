@@ -516,6 +516,42 @@ $event = Webhooks::verify($body, $headers, $testSecret);
 echo $event->type, "\n";
 ```
 
+## Reading transaction times
+
+A transaction message's `getDateTime()` is a `\DateTime`, and what it holds depends on the card
+network. Visa and Amex send UTC (`...Z`): an exact moment. Mastercard sends the merchant's local date
+and time with no offset; Astrada does not receive that merchant's time zone, so it is not an exact
+moment, and PHP reads it in your default time zone. `Astrada\TransactionDateTime::of()` gives the
+value as the API sent it:
+
+- `hasOffset()`: true when the API sent an offset (Visa, Amex);
+- `$raw`: the text the API sent, such as `2026-11-28T03:26:08`;
+- `localDateTime()`: the date and time as written, to show as it is;
+- `toDateTimeImmutable()`: the exact moment, or null when there is no offset;
+- `atOffset(new \DateTimeZone(...))`: the moment, when you know the merchant's zone.
+
+The same goes for `dateTime` in a `transactionmessage.created` webhook. The messages a transaction
+webhook carries (`$event->messages`) have `$dateTimeAsSent`, the same kind of value. To order messages
+across networks, use `getCreatedDateTime()` (when Astrada recorded the message, in UTC).
+
+<!-- lint-only -->
+```php
+public function messageTime(\Astrada\Client $client, string $transactionMessageId): string
+{
+    $message = $client->transactionMessages->get($transactionMessageId);
+    $when = \Astrada\TransactionDateTime::of($message->getDateTime());
+    return match (true) {
+        $when === null => '',
+        !$when->isParsed() => $when->raw,
+        $when->hasOffset() => $when->toDateTimeImmutable()?->format(DATE_ATOM) ?? $when->raw,
+        default => $when->localDateTime()->format('Y-m-d H:i:s') . ' (merchant local time)',
+    };
+}
+```
+
+A link is a `Link` with `getHref()`. `GET /transaction-messages/{id}` has sent `_links.self` as a
+bare path rather than `{"href": ...}`; the SDK reads that as the link's href too.
+
 ## Pagination
 
 Every list returns one `Astrada\Page`, which you can loop over:

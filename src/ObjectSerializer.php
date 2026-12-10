@@ -430,12 +430,12 @@ class ObjectSerializer
             // this graceful.
             if (!empty($data)) {
                 try {
-                    return new DateTime($data);
+                    return new \Astrada\Internal\SentDateTime($data);
                 } catch (\Exception $exception) {
                     // Some APIs return a date-time with too high nanosecond
                     // precision for php's DateTime to handle.
                     // With provided regexp 6 digits of microseconds saved
-                    return new DateTime(self::sanitizeTimestamp($data));
+                    return new \Astrada\Internal\SentDateTime($data, self::sanitizeTimestamp($data));
                 }
             } else {
                 return null;
@@ -491,6 +491,10 @@ class ObjectSerializer
             }
             return $data;
         } else {
+            if (is_string($data) && array_key_exists('href', $class::openAPITypes())) {
+                $decoded = json_decode($data);
+                $data = is_object($decoded) || is_array($decoded) ? $decoded : (object) ['href' => $data];
+            }
             $data = is_string($data) ? json_decode($data) : $data;
 
             if (is_array($data)) {
