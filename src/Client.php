@@ -162,7 +162,7 @@ final class Client
         $this->networkBulkFeeds = new Resources\NetworkBulkFeeds(new Api\NetworkBulkFeedsApi($main, $c), $t);
         $this->subaccounts = new Resources\Subaccounts(new Api\SubaccountsApi($main, $c), $t);
         $this->transactionMessages = new Resources\TransactionMessages(new Api\TransactionMessagesApi($main, $c), $t);
-        $this->transactions = new Resources\Transactions(new Api\TransactionsApi($main, $c), $t);
+        $this->transactions = new Resources\Transactions(new Api\TransactionsApi($main, $c), $t, $this->transactionMessages);
         $this->webhooks = new Resources\Webhooks(new Api\WebhooksApi($main, $c), $t);
         $this->bankAccounts = new Resources\BankAccounts(new Banking\Api\BankAccountsApi($banking, $b), $t);
         $this->bankLinks = new Resources\BankLinks(new Banking\Api\BankLinksApi($banking, $b), $t);

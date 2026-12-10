@@ -19,6 +19,8 @@ final class ReadmeHarness
     public const SUBACCOUNT = '2f8a3c1e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
     public const CARD = '6c1f2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
     public const MISSING = '00000000-0000-4000-8000-000000000000';
+    public const MESSAGE_HOLD = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    public const MESSAGE_CLEARING = '8b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e';
 
     /** @var list<RequestInterface> */
     public static array $requests = [];
@@ -70,6 +72,17 @@ final class ReadmeHarness
             $path === '/cards' => [200, ['_embedded' => ['cards' => [['id' => self::CARD]]], '_links' => []], []],
             $path === '/bank-links' => [200, ['items' => [['id' => 'bl_northwind', 'state' => 'active']],
                 'pagination' => ['hasMore' => false]], []],
+            $method === 'GET' && str_starts_with($path, '/transactions/') => [200, [
+                '_links' => ['self' => ['href' => $path], 'messages' => [
+                    ['href' => '/transaction-messages/' . self::MESSAGE_CLEARING], ['href' => '/transaction-messages/' . self::MESSAGE_HOLD]]],
+                'id' => basename($path), 'cardId' => self::CARD, 'subaccountId' => self::SUBACCOUNT,
+                '_embedded' => ['card' => ['id' => self::CARD, 'last4digits' => '4242']],
+            ], []],
+            $method === 'GET' && str_starts_with($path, '/transaction-messages/') => [200, [
+                'id' => basename($path), 'cardId' => self::CARD, 'result' => 'APPROVED',
+                'messageType' => basename($path) === self::MESSAGE_HOLD ? 'AUTH_REQU' : 'FINL_ADVC',
+                'createdDateTime' => basename($path) === self::MESSAGE_HOLD ? '2026-12-01T10:00:00Z' : '2026-12-02T10:00:00Z',
+            ], []],
             default => [200, new \stdClass(), []],
         };
         return Create::promiseFor(new Response($status, ['Content-Type' => 'application/json'] + $headers,

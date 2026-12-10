@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+- feat: read message ids, messages and expanded resources simply
+
 ## 0.2.1 (2026-12-08)
 
 - Maintenance release.

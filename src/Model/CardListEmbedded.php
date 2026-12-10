@@ -37,6 +37,10 @@ use Astrada\ObjectSerializer;
 /**
  * CardListEmbedded Class Doc Comment
  *
+ * The raw response shape that the list calls unwrap: a list call returns an Astrada\Page whose
+ * items are these resources, so this class is not needed to read a list. It is kept so that
+ * code naming it keeps working.
+ *
  * @package  Astrada
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech

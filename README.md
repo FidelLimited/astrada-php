@@ -207,6 +207,56 @@ foreach ($client->cardVerifications->list($cardId, state: CardVerificationState:
 }
 ```
 
+## Expand related resources
+
+`expand:` on a transaction, card subscription or card read (`get`, `list` and `listAll`) adds the
+related resources to the same answer, under `_embedded`. `Astrada\Expanded::of()` gives them to you
+with a getter each, so there is no `_embedded` to reach into:
+
+| Resource | `expand:` values | Getters on `Expanded::of($resource)` |
+|---|---|---|
+| `Astrada\Model\Transaction` | `card`, `cardSubscription`, `cardholder` | `getCard()`, `getCardSubscription()`, `getCardholder()` |
+| `Astrada\Model\CardSubscription` | `card`, `cardholder` | `getCard()`, `getCardholder()` |
+| `Astrada\Model\Card` | `cardholder` | `getCardholder()` |
+
+```php
+use Astrada\Expanded;
+
+$transactionId = '9e4c1a52-7d3b-4f8e-a1c6-5b2d8e7f0a13'; // Example: a transaction id from a list or a webhook
+$transaction = $client->transactions->get($transactionId, expand: ['card', 'cardholder']);
+$card = Expanded::of($transaction)->getCard(); // an Astrada\Model\Card, or null
+echo 'card ending ', $card?->getLast4digits() ?? 'unknown', "\n";
+```
+
+A getter returns `null` when that resource was not asked for in `expand:`, and when it no longer
+exists: a card whose card subscriptions were all deleted is not added, and neither is the
+cardholder of a card that has no cardholder data. Each expanded resource needs its own read scope:
+`cards:read` for `card`, `cardholder:read` for `cardholder` and `card-subscriptions:read` for
+`cardSubscription`. Asking to expand a resource your credentials cannot read is refused with a
+`403` (`ForbiddenException`).
+
+## Read a transaction's messages
+
+A transaction lists its messages (the authorization, the clearing, a reversal or a refund, as the
+card network sent them) as links in `_links.messages`. `$client->transactions->messages()` reads
+each of them with `$client->transactionMessages->get()`, one call at a time, and returns them oldest
+first by `createdDateTime` (a message without one goes last). A link with no readable id is skipped
+without an error and makes no call, so the result can hold fewer messages than `_links.messages`
+has links. `Transactions::messageIds()` gives just the ids, read from the links (a trailing `/` is
+ignored and the id is percent-decoded), without a call:
+
+```php
+use Astrada\Resources\Transactions;
+
+echo count(Transactions::messageIds($transaction)), " messages\n";
+foreach ($client->transactions->messages($transaction) as $message) {
+    echo $message->getMessageType(), ' ', $message->getResult(), "\n";
+}
+```
+
+`messages()` needs the `transaction-messages:read` scope. An error from one of the reads is thrown
+as it is (a `NotFoundException`, a `RateLimitException` once the retries are used up).
+
 ## Enums
 
 `Astrada\Enums` has one backed enum per set of values the API uses (`CardSubscriptionState`,
@@ -352,6 +402,13 @@ type, as it was before `payload()` existed:
 | `networkbulkfeed.statechanged` | `NetworkBulkFeedWebhookPayload` | the parsed JSON (arrays) |
 | `enrichment.merchant.created` | `MerchantEnrichmentWebhookPayload` | the parsed JSON (arrays) |
 
+A `transaction.created` or `transaction.updated` delivery also carries the transaction's messages.
+`$event->messages` gives them as `Astrada\Webhook\TransactionWebhookMessage` objects (`id`,
+`messageType`, `network`, `result`, `dateTime`, `approvalCode`, `transactionReference`): a short
+form of each message, so read one with `$client->transactionMessages->get($message->id)` for the
+other fields. It is an empty list when the delivery has no messages and for every other event type;
+a message this SDK cannot read is left out and kept, as sent, in `$event->unreadableMessages`.
+
 The payload classes are in `Astrada\Model`; `Webhooks::PAYLOAD_MODELS` maps each event type to its
 class. `payload()` returns `null` for an event type this SDK does not know or a body that does not
 fit the model, and `$event->payloadProblem()` says why. A body that does not fit the payload model
@@ -394,6 +451,9 @@ $webhooks = new WebhookHandler((string) getenv('ASTRADA_WEBHOOK_SECRET'));
 $webhooks->on(EventType::TRANSACTION_CREATED, function (WebhookEvent $event): void {
     $transaction = $event->data; // an Astrada\Model\Transaction
     echo 'transaction ', $transaction->getId(), "\n";
+    foreach ($event->messages as $message) { // Astrada\Webhook\TransactionWebhookMessage
+        echo '  ', $message->messageType, ' ', $message->result, "\n";
+    }
 });
 $webhooks->on(EventType::CARD_SUBSCRIPTION_CREATED, function (WebhookEvent $event): void {
     echo 'card enrolled: ', $event->data->getCardId(), "\n";

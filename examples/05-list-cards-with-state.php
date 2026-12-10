@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace Astrada\Examples\ListCardsWithState;
 
 use Astrada\Client;
+use Astrada\Expanded;
 use Astrada\Model\CardSubscription;
 
 // cookbook:start ranking
@@ -29,7 +30,7 @@ final class CardRow
 {
     public function __construct(
         public readonly string $cardId,
-        // Null when the subscription's card is missing or was deleted (its key is then missing from `_embedded`).
+        // Null when the subscription's card is missing or was deleted (Expanded::of() then has no card).
         public readonly ?string $last4,
         public readonly ?string $network,
         public readonly ?string $expiry,
@@ -82,7 +83,7 @@ function cardsWithState(Client $client, string $subaccountId): array
     }
     $rows = [];
     foreach ($byCard as $cardId => $subscription) {
-        $card = $subscription->getEmbedded()?->getCard();
+        $card = Expanded::of($subscription)->getCard();
         $rows[] = new CardRow(
             cardId: (string) $cardId,
             last4: $card?->getLast4digits(),
