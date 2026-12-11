@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Astrada\Tests\Scripts;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -49,6 +50,8 @@ final class ChangelogEntriesTest extends TestCase
             'fixbang' => ['api/cards.yaml', 'fix(cards)!: drop the legacy card status (#10)'],
             'refactorbang' => ['api/cards.yaml', 'refactor(cards)!: split the card schema (#11)'],
             'cibang' => ['package.json', 'fix(ci)!: require node 22 for the bundle (#12)'],
+            'jira' => ['api/cardholder.yaml', 'feat(cardholder): legal entity per network, id optional (SHIP-7636) (#770)'],
+            'onlykey' => ['api/cards.yaml', 'fix: SHIP-7700 (#771)'],
         ];
         foreach ($commits as $name => [$path, $subject]) {
             self::$pins[$name] = self::commit(self::$spec, [$path => $name], $subject);
@@ -221,6 +224,83 @@ final class ChangelogEntriesTest extends TestCase
     public function testABreakingSdkCommitWithACiReleaseOrBuildScopeIsListed(): void
     {
         self::assertSame(['- feat(build)!: x'], self::entries(self::$pins['base'], [['feat(build)!: x', null]]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function jiraKeys(): iterable
+    {
+        yield 'a trailing (KEY) before the pull request number' => ['feat(cardholder): legal entity per network, id optional (SHIP-7636) (#770)', 'feat(cardholder): legal entity per network, id optional'];
+        yield 'a trailing (KEY) after the pull request number' => ['fix: read the expiry (#770) (SHIP-1)', 'fix: read the expiry'];
+        yield 'a trailing (KEY, KEY)' => ['fix: read the expiry (SHIP-1, PCI-2)', 'fix: read the expiry'];
+        yield 'a trailing [KEY]' => ['feat: read cards by page [SHIP-77]', 'feat: read cards by page'];
+        yield 'two trailing [KEY] without a space' => ['feat: read cards by page [SHIP-1][SHIP-2]', 'feat: read cards by page'];
+        yield 'a key after the prefix' => ['fix: SHIP-12 read the expiry', 'fix: read the expiry'];
+        yield 'two keys after the prefix' => ['fix: SHIP-1 SHIP-2 read the expiry', 'fix: read the expiry'];
+        yield 'keys with a comma and a colon after a breaking prefix' => ['feat(cards)!: SHIP-1, CORE-9: split the card schema', 'feat(cards)!: split the card schema'];
+        yield 'a lowercase key' => ['fix: ship-7636 read the expiry (ship-7636)', 'fix: read the expiry'];
+        yield 'a key as the scope' => ['feat(SHIP-7636): read cards', 'feat: read cards'];
+        yield 'two keys as the scope' => ['feat(SHIP-1, PCI-2): read cards', 'feat: read cards'];
+        yield 'a key as the scope of a breaking subject' => ['fix(SHIP-1)!: drop the status', 'fix!: drop the status'];
+        yield 'a normal scope' => ['feat(cards): read cards', 'feat(cards): read cards'];
+        yield 'a scope with a key and a word' => ['feat(cards SHIP-1): read cards', 'feat(cards SHIP-1): read cards'];
+        yield 'a key and a dash after the prefix' => ['fix: SHIP-1 - read the expiry', 'fix: read the expiry'];
+        yield 'a key and a colon after the prefix' => ['fix: SHIP-1: read', 'fix: read'];
+        yield 'a short key word in the text' => ['fix: read co-2 values', 'fix: read co-2 values'];
+        yield 'a trailing [KEY, KEY]' => ['fix: read the expiry [SHIP-1, SHIP-2]', 'fix: read the expiry'];
+        yield 'a lowercase key-shaped word after the prefix' => ['fix: test-1 flakes', 'fix: flakes'];
+        yield 'a lowercase key-shaped word in a trailing bracket' => ['fix: flakes [test-1]', 'fix: flakes'];
+        yield 'a lowercase key-shaped word in the text' => ['fix: the test-1 flakes', 'fix: the test-1 flakes'];
+        yield 'a key and a colon with no space' => ['fix: SHIP-1:read the expiry', 'fix: read the expiry'];
+        yield 'a key and a dash with no space' => ['fix: SHIP-1-read', 'fix: read'];
+        yield 'keys separated by a colon after the prefix' => ['fix: SHIP-1: CORE-2 read', 'fix: read'];
+        yield 'no key' => ['fix(webhooks): retry on 503 (in 2 steps)', 'fix(webhooks): retry on 503 (in 2 steps)'];
+        yield 'a key inside the text' => ['fix: read SHIP-1 cards', 'fix: read SHIP-1 cards'];
+        foreach (['AES-256', 'EIP-712', 'HTTP-2', 'UTF-8', 'W10-2', 'SHA-256', 'RFC-3339'] as $text) {
+            yield "$text after the prefix" => ["fix: $text: read it", "fix: $text: read it"];
+            yield "a trailing ($text)" => ["fix: read it ($text)", "fix: read it ($text)"];
+            yield "a trailing [$text]" => ["fix: read it [$text]", "fix: read it [$text]"];
+        }
+    }
+
+    #[DataProvider('jiraKeys')]
+    public function testJiraKeysAreRemovedFromTheSdkSubjects(string $subject, string $line): void
+    {
+        self::assertSame(["- {$line}"], self::entries(self::$pins['base'], [[$subject, null]]));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function onlyKeys(): iterable
+    {
+        yield 'one key' => ['fix: SHIP-1'];
+        yield 'a key and a pull request number' => ['fix: SHIP-1 (#5)'];
+        yield 'a key as the scope and as the description' => ['fix(SHIP-1): SHIP-2'];
+        yield 'a key in brackets' => ['feat: [SHIP-1]'];
+    }
+
+    #[DataProvider('onlyKeys')]
+    public function testASubjectThatIsOnlyKeysIsLeftOut(string $subject): void
+    {
+        self::assertSame(['- feat: read cards'], self::entries(self::$pins['base'], [['feat: read cards', null], [$subject, null]]));
+    }
+
+    public function testACarriedSubjectThatIsOnlyKeysIsLeftOut(): void
+    {
+        $to = self::$pins['onlykey'];
+        self::assertSame(['- feat(cardholder): legal entity per network, id optional'], self::entries(self::$pins['cibang'], [[self::update($to), $to]]));
+    }
+
+    #[DataProvider('jiraKeys')]
+    public function testCleaningTwiceEqualsCleaningOnce(string $subject, string $line): void
+    {
+        $once = self::entries(self::$pins['base'], [[$subject, null]]);
+        self::assertCount(1, $once);
+        self::assertSame($once, self::entries(self::$pins['base'], [[substr($once[0], 2), null]]));
+    }
+
+    public function testJiraKeysAreRemovedFromTheCarriedSubjects(): void
+    {
+        $to = self::$pins['jira'];
+        self::assertSame(['- feat(cardholder): legal entity per network, id optional'], self::entries(self::$pins['cibang'], [[self::update($to), $to]]));
     }
 
     public function testOtherCommitsAreFilteredAsBeforeAndNothingRepeats(): void
