@@ -69,23 +69,29 @@ final class IdempotencyPolicy
     }
 
     /**
-     * The wait before resending after a 409 in flight: Retry-After when the API gives one, but null
-     * (stop retrying) when it asks for more than 60 s; else 0.5 s doubling, at most 8 s. A malformed
-     * Retry-After means the usual backoff.
+     * The wait before resending after a 409 in flight: Retry-After when the API gives one, plus
+     * the fraction $jitter returns (Sender::retryAfterJitter(), up to 25%; called only then) so
+     * parallel creates spread out, but null (stop retrying) when the value sent asks for more than
+     * 60 s; else 0.5 s doubling, at most 8 s. A malformed Retry-After means the usual backoff.
      *
      * This reads Retry-After unlike RetryPolicy::retryAfter() on purpose, as the Python SDK does: its
      * _idempotency.wait_seconds uses float() here (so 1.5 is waited and an HTTP date means the usual
      * backoff), while its general retries use urllib3's parser (whole seconds or an HTTP date; 1.5
      * is malformed). Keep the two as they are, so both SDKs wait the same.
+     *
+     * @param (callable(): float)|null $jitter
      */
-    public static function waitSeconds(ResponseInterface $response, int $attempt): ?float
+    public static function waitSeconds(ResponseInterface $response, int $attempt, ?callable $jitter = null): ?float
     {
         $value = $response->hasHeader('Retry-After') ? $response->getHeaderLine('Retry-After') : null;
         if ($value !== null) {
             $wait = Numbers::parseFloat($value);
             if ($wait !== null) {
                 $wait = is_nan($wait) ? 0.0 : max(0.0, $wait);
-                return $wait > RetryPolicy::MAX_RETRY_AFTER ? null : $wait;
+                if ($wait > RetryPolicy::MAX_RETRY_AFTER) {
+                    return null;
+                }
+                return $wait * (1 + ($jitter === null ? 0.0 : $jitter()));
             }
         }
         return min(8.0, 0.5 * (2 ** $attempt));

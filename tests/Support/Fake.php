@@ -42,6 +42,8 @@ final class Fake
             'sleep' => function (float $seconds): void {
                 $this->sleeps[] = $seconds;
             },
+            // No Retry-After jitter unless a test passes its own 'random'.
+            'random' => static fn (): float => 0.0,
         ], $options));
     }
 

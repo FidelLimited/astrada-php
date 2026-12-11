@@ -76,7 +76,8 @@ final class Client
      * @param int|null $retries retries after a failed attempt (default 2; 0 turns retries off).
      *     Connection failures are retried for every call except the sandbox deletes (never
      *     retried); 408, 429, 5xx and timeouts only for GET, HEAD, PUT, DELETE and OPTIONS and for the
-     *     creates that take an Idempotency-Key. Retry-After is honoured.
+     *     creates that take an Idempotency-Key. Retry-After is honoured: the client waits that
+     *     long plus up to 25% more at random, so parallel calls spread out.
      * @param string|null $accessToken a token you got yourself, instead of the three credentials
      * @param string|null $baseUrl another base URL for the environment (a proxy, or a local mock)
      * @param bool $sandboxBaseUrl mark $baseUrl as a sandbox, so $client->sandbox calls go to it
@@ -86,6 +87,8 @@ final class Client
      *     available); pass a GuzzleHttp\Handler\MockHandler in tests
      * @param (callable(float): void)|null $sleep how the client waits between retries (default:
      *     usleep); for tests
+     * @param (callable(): float)|null $random a number in [0, 1) that sets the random part of a
+     *     Retry-After wait (default: mt_rand); for tests
      * @param \Psr\SimpleCache\CacheInterface|null $tokenCache a PSR-16 cache for the access token
      *     (keyed by base URL, account and client id), so that a new Client in each PHP-FPM request
      *     reuses the token instead of signing in again. Use a cache only your application can read:
@@ -104,6 +107,7 @@ final class Client
         ?callable $handler = null,
         ?callable $sleep = null,
         ?\Psr\SimpleCache\CacheInterface $tokenCache = null,
+        ?callable $random = null,
     ) {
         if ($accessToken === null) {
             $accountId = $accountId ?: self::env('ASTRADA_ACCOUNT_ID');
@@ -129,8 +133,8 @@ final class Client
         $sleep ??= static function (float $seconds): void {
             usleep((int) round($seconds * 1_000_000));
         };
-        $loginSender = new Sender($handler, $sleep);
-        $apiSender = new Sender((Middleware::redirect())($handler), $sleep);
+        $loginSender = new Sender($handler, $sleep, $random);
+        $apiSender = new Sender((Middleware::redirect())($handler), $sleep, $random);
         $this->auth = $accessToken === null
             ? new AuthenticationClient((string) $accountId, (string) $clientId, (string) $clientSecret, $this->baseUrl,
                 $loginSender, $timeout, $retries, null, $tokenCache)

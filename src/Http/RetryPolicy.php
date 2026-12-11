@@ -19,8 +19,9 @@ use Astrada\Internal\Numbers;
  *   A 413, 429 or 503 with a Retry-After header is retried too (for the allowed methods).
  * - Waits: none before the first retry, then 1 s, 2 s, 4 s, at most 8 s (urllib3's backoff with a
  *   factor of 0.5). A Retry-After header on the response is waited instead, when it is a positive
- *   number of seconds or an HTTP date; a Retry-After longer than 60 s on a 413, 429 or 503 ends the
- *   retries at once, so the SDK never retries earlier than the API asked.
+ *   number of seconds or an HTTP date, plus up to 25% more at random so a client's parallel calls
+ *   spread out; a Retry-After longer than 60 s (the value sent, before that addition) on a 413, 429
+ *   or 503 ends the retries at once, so the SDK never retries earlier than the API asked.
  * - When the retries run out, the last response is returned (and thrown as its exception, such as
  *   RateLimitException); after a connection failure the last failure is thrown.
  *
@@ -39,6 +40,8 @@ final class RetryPolicy
     public const MAX_RETRY_AFTER = 60.0;
     public const BACKOFF_FACTOR = 0.5;
     public const BACKOFF_MAX = 8.0;
+    /** A Retry-After wait is that long plus up to this fraction more, at random (Sender::retryAfterJitter()). */
+    public const RETRY_AFTER_JITTER = 0.25;
 
     /** @param list<string> $allowedMethods */
     private function __construct(public readonly int $retries, public readonly array $allowedMethods)

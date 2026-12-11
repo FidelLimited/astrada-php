@@ -151,6 +151,38 @@ final class IdempotencyTest extends TestCase
         self::assertSame([2.0], $fake->sleeps);
     }
 
+    public function testInFlightRetryAfterGetsUpToAQuarterMoreAtRandom(): void
+    {
+        $fake = new Fake([Fake::token(), self::failure('in flight', ['Retry-After' => '2']), Fake::json(201, ['id' => Fake::SUBACCOUNT])], ['random' => static fn (): float => 0.5]);
+        self::creates()['webhooks.create'][2]($fake->client, null);
+        self::assertSame([2.25], $fake->sleeps);
+
+        // Without Retry-After the in-flight backoff is unchanged.
+        $fake = new Fake([Fake::token(), self::failure('in flight'), Fake::json(201, ['id' => Fake::SUBACCOUNT])], ['random' => static fn (): float => 0.9]);
+        self::creates()['webhooks.create'][2]($fake->client, null);
+        self::assertSame([0.5], $fake->sleeps);
+    }
+
+    public function testInFlightDrawsARandomValueOnlyForRetryAfter(): void
+    {
+        $draws = 0;
+        $random = static function () use (&$draws): float {
+            $draws++;
+            return 0.5;
+        };
+        $fake = new Fake([Fake::token(), self::failure('in flight'), self::failure('in flight'), Fake::json(201, ['id' => Fake::SUBACCOUNT])], ['random' => $random]);
+        self::creates()['webhooks.create'][2]($fake->client, null);
+        self::assertSame([0.5, 1.0], $fake->sleeps);
+        self::assertSame(0, $draws);
+    }
+
+    public function testInFlightSixtySecondCapIsCheckedBeforeTheJitter(): void
+    {
+        $fake = new Fake([Fake::token(), self::failure('in flight', ['Retry-After' => '60']), Fake::json(201, ['id' => Fake::SUBACCOUNT])], ['random' => static fn (): float => 0.5]);
+        self::creates()['webhooks.create'][2]($fake->client, null);
+        self::assertSame([67.5], $fake->sleeps);
+    }
+
     public function testInFlightWithALongRetryAfterIsRaisedAtOnce(): void
     {
         $fake = new Fake([Fake::token(), self::failure('in flight', ['Retry-After' => '61'])]);

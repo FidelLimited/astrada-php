@@ -647,8 +647,17 @@ Each request waits up to 60 seconds (`timeout:`). The default retry rules:
 
 - **Waits:** none before the first retry, then 1 second, 2, 4, at most 8. After
   `IDEMPOTENCY_KEY_IN_FLIGHT` the waits are half a second, then 1, 2, at most 8.
-- **`Retry-After`** from the API is waited when it is 60 seconds or less; a longer one ends the
-  retries and the call throws at once. A malformed `Retry-After` means the usual wait.
+- **`Retry-After`** from the API is waited when it is 60 seconds or less, plus up to 25% more at
+  random so a client's parallel calls spread out (`Retry-After: 1` waits 1 to 1.25 seconds); a
+  longer one ends the retries and the call throws at once. A malformed `Retry-After` means the usual
+  wait. So a `Retry-After: 60` can now wait up to 75 seconds: allow for the extra 25% in any time
+  budget you put around a call.
+- **Worst case with the default 2 retries:** a call is sent at most 3 times with at most 2 waits,
+  so up to 150 seconds of waiting (2 x 75) on top of up to 60 seconds per attempt. A create that
+  takes an Idempotency-Key also resends after `IDEMPOTENCY_KEY_IN_FLIGHT` up to 2 times, each send
+  with its own retries: at most 9 sends and 8 retry and in-flight waits, so up to 600 seconds of
+  waiting (8 x 75) plus up to 60 seconds for each of the 9 sends. A sign-in again after a 401 can
+  add sends beyond these.
 
 ```php
 $patientClient = new Astrada\Client(environment: 'sandbox', timeout: 120, retries: 5);
@@ -671,7 +680,10 @@ echo count($cardsJson['_embedded']['cards']), "\n";
 ## Testing your code
 
 Pass a Guzzle `MockHandler` as `handler:` and the client sends nothing over the network: it answers
-the sign-in and each call from the queue, in order.
+the sign-in and each call from the queue, in order. Two more options make retries exact in tests:
+`sleep:` (a callable that gets each wait in seconds, instead of really waiting) and `random:` (a
+callable returning a number from 0 up to 1 that sets the random part of a `Retry-After` wait; 0
+waits exactly what the API asked).
 
 ```php
 use GuzzleHttp\Handler\MockHandler;

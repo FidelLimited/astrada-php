@@ -179,7 +179,7 @@ final class Transport
                 if (!IdempotencyPolicy::inFlight($response)) {
                     break;
                 }
-                $wait = IdempotencyPolicy::waitSeconds($response, $attempt);
+                $wait = IdempotencyPolicy::waitSeconds($response, $attempt, $this->sender->retryAfterJitter(...));
                 if ($wait === null) {
                     break; // the API asked for a longer wait than the SDK waits: throw it now
                 }
