@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$client->webhooks->delete('66666666-6666-4666-8666-666666666666');
+$client->webhooks->delete('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
 echo 'Deleted: ', $client->lastResponse()?->status, "\n";
 # endregion sample

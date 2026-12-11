@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$transaction = $client->bankTransactions->get('11111111-1111-4111-8111-111111111111', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+$transaction = $client->bankTransactions->get('11111111-1111-4111-8111-111111111111', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
 
 echo $transaction->getMerchantName(), ' ', $transaction->getAmount(), ' ', $transaction->getCurrency(), "\n";
 # endregion sample

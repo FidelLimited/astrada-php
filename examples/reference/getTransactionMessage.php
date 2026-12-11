@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$message = $client->transactionMessages->get('55555555-5555-4555-8555-555555555555');
+$message = $client->transactionMessages->get('99999999-9999-4999-8999-999999999999');
 
 echo $message->getCardholderBillingAmount(), ' ', $message->getCardholderBillingCurrency(), "\n";
 # endregion sample

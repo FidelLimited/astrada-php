@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$link = $client->enrollmentLinks->revoke('77777777-7777-4777-8777-777777777777');
+$link = $client->enrollmentLinks->revoke('55555555-5555-4555-8555-555555555555');
 
 echo $link->getState(), "\n";
 # endregion sample

@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$webhook = $client->webhooks->get('66666666-6666-4666-8666-666666666666');
+$webhook = $client->webhooks->get('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
 echo $webhook->getUrl(), "\n";
 # endregion sample

@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$verification = $client->cardVerifications->get('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+$verification = $client->cardVerifications->get('44444444-4444-4444-8444-444444444444');
 
 echo $verification->getState(), "\n";
 # endregion sample

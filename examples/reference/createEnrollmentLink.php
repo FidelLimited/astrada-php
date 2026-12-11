@@ -21,8 +21,9 @@ $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRAD
 $link = $client->enrollmentLinks->create([
     'subaccountId' => '11111111-1111-4111-8111-111111111111',
     'kind' => 'cardholder',
-    'customerReferenceId' => 'driver-0042',
+    'customerReferenceId' => '12121212-1212-4212-8212-121212121212',
     'organizationName' => 'Lumen Freight',
+    'platformName' => 'Northwind Travel',
 ]);
 
 echo 'Send this link: ', $link->getUrl(), "\n";

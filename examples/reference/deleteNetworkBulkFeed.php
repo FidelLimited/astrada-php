@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$client->sandbox->deleteNetworkBulkFeed('88888888-8888-4888-8888-888888888888');
+$client->sandbox->deleteNetworkBulkFeed('66666666-6666-4666-8666-666666666666');
 
 echo 'Deleted: ', $client->lastResponse()?->status, "\n";
 # endregion sample

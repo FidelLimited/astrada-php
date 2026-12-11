@@ -19,8 +19,8 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
 $result = $client->bankAccounts->backfill('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', [
-    'startDate' => '2026-06-01',
-    'endDate' => '2026-06-30',
+    'startDate' => '2026-09-01',
+    'endDate' => '2026-11-30',
 ]);
 
 echo $result->getMatchesFound(), " matches\n";
