@@ -64,6 +64,63 @@ final class RetryTest extends TestCase
         self::assertSame([3.0], $fake->sleeps);
     }
 
+    public function testRetryAfterGetsUpToAQuarterMoreAtRandom(): void
+    {
+        $fake = new Fake([Fake::token(), new Response(429, ['Retry-After' => '1']), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 0.0]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertSame([1.0], $fake->sleeps);
+
+        $fake = new Fake([Fake::token(), new Response(429, ['Retry-After' => '1']), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 0.999999]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertCount(1, $fake->sleeps);
+        self::assertEqualsWithDelta(1.24999975, $fake->sleeps[0], 1e-9);
+        self::assertLessThan(1.25, $fake->sleeps[0]);
+    }
+
+    public function testTheJitterStaysUnderAQuarterWhenTheRandomSourceGivesOne(): void
+    {
+        $fake = new Fake([Fake::token(), new Response(429, ['Retry-After' => '1']), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 1.0]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertCount(1, $fake->sleeps);
+        self::assertLessThan(1.25, $fake->sleeps[0]);
+    }
+
+    public function testAnHttpDateRetryAfterGetsTheJitterToo(): void
+    {
+        $when = gmdate('D, d M Y H:i:s', time() + 10) . ' GMT';
+        $fake = new Fake([Fake::token(), new Response(503, ['Retry-After' => $when]), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 0.5]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertCount(1, $fake->sleeps);
+        // 9 to 10 seconds left (the date has whole seconds), times 1.125; 8 as the lower bound, as
+        // a second can pass between building the date and parsing it.
+        self::assertGreaterThan(8 * 1.125, $fake->sleeps[0]);
+        self::assertLessThanOrEqual(10 * 1.125, $fake->sleeps[0]);
+    }
+
+    public function testTheSixtySecondCapIsCheckedBeforeTheJitter(): void
+    {
+        // 60 is honoured even though 60 plus jitter is more than 60.
+        $fake = new Fake([Fake::token(), new Response(429, ['Retry-After' => '60']), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 0.5]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertSame([67.5], $fake->sleeps);
+
+        // 61 still ends the retries at once.
+        $fake = new Fake([Fake::token(), new Response(429, ['Retry-After' => '61'])], ['random' => static fn (): float => 0.0]);
+        try {
+            $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+            self::fail('expected RateLimitException');
+        } catch (RateLimitException) {
+        }
+        self::assertSame([], $fake->sleeps);
+    }
+
+    public function testWithoutRetryAfterTheBackoffIsUnchanged(): void
+    {
+        $fake = new Fake([Fake::token(), new Response(503), new Response(503), Fake::json(200, Fake::subaccount())], ['random' => static fn (): float => 0.9]);
+        $fake->client->subaccounts->get(Fake::SUBACCOUNT);
+        self::assertSame([0.0, 1.0], $fake->sleeps);
+    }
+
     public function testMalformedRetryAfterMeansTheUsualBackoff(): void
     {
         $fake = new Fake([Fake::token(), new Response(503, ['Retry-After' => '1.5']), new Response(503, ['Retry-After' => '1.5']), Fake::json(200, Fake::subaccount())]);

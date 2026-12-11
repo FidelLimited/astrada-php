@@ -29,21 +29,41 @@ final class Sender
     private $handler;
     /** @var callable(float): void */
     private $sleep;
+    /** @var callable(): float */
+    private $random;
 
     /**
      * @param callable(RequestInterface, array<string, mixed>): \GuzzleHttp\Promise\PromiseInterface $handler
      * @param callable(float): void $sleep
+     * @param (callable(): float)|null $random a number in [0, 1) for the Retry-After jitter
+     *     (default: mt_rand)
      */
-    public function __construct(callable $handler, callable $sleep)
+    public function __construct(callable $handler, callable $sleep, ?callable $random = null)
     {
         $this->handler = $handler;
         $this->sleep = $sleep;
+        $this->random = $random ?? static fn (): float => mt_rand() / (mt_getrandmax() + 1);
     }
 
     /** @param callable(float): void $sleep */
     public function withSleep(callable $sleep): self
     {
-        return new self($this->handler, $sleep);
+        return new self($this->handler, $sleep, $this->random);
+    }
+
+    /**
+     * The jitter added to a Retry-After wait, as a fraction of it: uniform in [0, 0.25). The API
+     * sends the same Retry-After to every throttled call, so waiting exactly that long would send a
+     * client's parallel calls back at the same instant; up to 25% more spreads them out, and never
+     * waits less than the API asked.
+     */
+    public function retryAfterJitter(): float
+    {
+        $u = ($this->random)();
+        // Kept below 1 by a margin floats can tell apart from 1 after the multiply (1 - epsilon is
+        // not enough: 1 + 0.25 * (1 - epsilon) rounds to 1.25), so the wait stays under 1.25 times
+        // Retry-After.
+        return is_nan($u) ? 0.0 : RetryPolicy::RETRY_AFTER_JITTER * min(max($u, 0.0), 1.0 - 1e-9);
     }
 
     public function sleep(float $seconds): void
@@ -117,7 +137,10 @@ final class Sender
                 return $response;
             }
             $history++;
-            $this->sleep($retryAfter !== null && $retryAfter > 0 ? $retryAfter : RetryPolicy::backoff($history));
+            // The 60 s cap above is checked against the value the API sent, before the jitter.
+            $this->sleep($retryAfter !== null && $retryAfter > 0
+                ? $retryAfter * (1 + $this->retryAfterJitter())
+                : RetryPolicy::backoff($history));
         }
     }
 
