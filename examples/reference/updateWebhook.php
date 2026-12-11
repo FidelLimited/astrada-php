@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$webhook = $client->webhooks->update('66666666-6666-4666-8666-666666666666', [
+$webhook = $client->webhooks->update('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', [
     'eventTypes' => ['transaction.created', 'transaction.updated', 'cardsubscription.updated'],
 ]);
 

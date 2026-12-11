@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$enrollment = $client->networkBulkEnrollments->get('99999999-9999-4999-8999-999999999999');
+$enrollment = $client->networkBulkEnrollments->get('77777777-7777-4777-8777-777777777777');
 
 echo $enrollment->getState(), "\n";
 # endregion sample

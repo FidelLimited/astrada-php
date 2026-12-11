@@ -19,7 +19,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
 $result = $client->bankTransactions->triggerWebhooks('11111111-1111-4111-8111-111111111111', [
-    'ids' => ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'],
+    'ids' => ['dddddddd-dddd-4ddd-8ddd-dddddddddddd'],
     'webhooks' => ['banktransaction.created'],
 ]);
 

@@ -24,17 +24,17 @@ final class ReferenceSamplesTest extends TestCase
     private const SUB = '11111111-1111-4111-8111-111111111111';
     private const CARD = '22222222-2222-4222-8222-222222222222';
     private const CSUB = '33333333-3333-4333-8333-333333333333';
-    private const TXN = '44444444-4444-4444-8444-444444444444';
-    private const TMSG = '55555555-5555-4555-8555-555555555555';
-    private const WEBHOOK = '66666666-6666-4666-8666-666666666666';
-    private const LINK = '77777777-7777-4777-8777-777777777777';
-    private const FEED = '88888888-8888-4888-8888-888888888888';
-    private const NBE = '99999999-9999-4999-8999-999999999999';
-    private const VERIF = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    private const TXN = '88888888-8888-4888-8888-888888888888';
+    private const TMSG = '99999999-9999-4999-8999-999999999999';
+    private const WEBHOOK = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    private const LINK = '55555555-5555-4555-8555-555555555555';
+    private const FEED = '66666666-6666-4666-8666-666666666666';
+    private const NBE = '77777777-7777-4777-8777-777777777777';
+    private const VERIF = '44444444-4444-4444-8444-444444444444';
     private const BANKACCT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    private const BANKTXN = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-    private const MATCH = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-    private const BANKSUB = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    private const BANKTXN = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    private const MATCH = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    private const BANKSUB = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
     private const BANKLINK = 'lumen-freight-bank-link-0001';
 
     /**
@@ -62,9 +62,9 @@ final class ReferenceSamplesTest extends TestCase
         $bankAccount = ['id' => self::BANKACCT, 'subaccountId' => $sub, 'institutionName' => 'Sample Bank', 'name' => 'Operating account',
             'mask' => '0000', 'state' => 'active', 'cardIds' => [self::CARD]];
         $bankLink = ['id' => self::BANKLINK, 'subaccountId' => $sub, 'state' => 'completed', 'hostedLink' => 'https://link.sandbox.astrada.co/b/sample'];
-        $bankSubscription = ['id' => self::BANKSUB, 'subaccountId' => $sub, 'connectionId' => 'lumen-freight-connection-0001',
+        $bankSubscription = ['id' => self::BANKSUB, 'subaccountId' => $sub, 'connectionId' => 'conn_sample_0001',
             'institutionName' => 'Sample Bank', 'state' => 'active'];
-        $bankTransaction = ['id' => self::BANKTXN, 'subaccountId' => $sub, 'bankAccountId' => self::BANKACCT, 'date' => '2026-06-15',
+        $bankTransaction = ['id' => self::BANKTXN, 'subaccountId' => $sub, 'bankAccountId' => self::BANKACCT, 'date' => '2026-10-15',
             'amount' => 45.0, 'currency' => 'USD', 'merchantName' => 'Lumen Freight Fuel'];
         $match = ['id' => self::MATCH, 'subaccountId' => $sub, 'cardTransactionId' => self::TXN, 'bankTransactionId' => self::BANKTXN,
             'confidence' => 'HIGH', 'score' => 0.97];
@@ -169,13 +169,13 @@ final class ReferenceSamplesTest extends TestCase
             'syncBankLink' => ['POST', '/bank-links/' . self::BANKLINK . '/sync', '', 200, ['message' => 'Sync started'], 'Sync started'],
             'updateBankLink' => ['PATCH', '/bank-links/' . self::BANKLINK, '', 200, $bankLink, 'completed'],
             'getBankSubscription' => ['GET', '/bank-subscriptions/' . self::BANKSUB, '', 200, $bankSubscription, 'Sample Bank active'],
-            'getBankSubscriptionByConnection' => ['GET', '/bank-subscriptions/by-connection/lumen-freight-connection-0001', '', 200,
+            'getBankSubscriptionByConnection' => ['GET', '/bank-subscriptions/by-connection/conn_sample_0001', '', 200,
                 $bankSubscription, self::BANKSUB . ' active'],
             'listBankSubscriptions' => ['GET', '/bank-subscriptions', 'subaccountId=' . $sub . '&limit=10', 200, self::bankPage([$bankSubscription]),
                 'Sample Bank active'],
             'getBankTransaction' => ['GET', '/bank-transactions/' . $sub . '/' . self::BANKTXN, '', 200, $bankTransaction, 'Lumen Freight Fuel 45 USD'],
             'listBankTransactions' => ['GET', '/bank-transactions/' . $sub, 'bankAccountId=' . self::BANKACCT . '&limit=10', 200,
-                self::bankPage([$bankTransaction]), '2026-06-15 Lumen Freight Fuel 45'],
+                self::bankPage([$bankTransaction]), '2026-10-15 Lumen Freight Fuel 45'],
             'triggerBankTransactionWebhooks' => ['POST', '/bank-transactions/' . $sub . '/webhooks', '', 200, ['message' => 'done', 'emitted' => 1,
                 'resent' => 0, 'matched' => 0, 'skipped' => 0, 'failed' => []], '1 webhooks sent'],
             'getTransactionMatch' => ['GET', '/transaction-matches/' . $sub . '/' . self::MATCH, '', 200, $match, 'HIGH 0.97'],
@@ -202,8 +202,8 @@ final class ReferenceSamplesTest extends TestCase
                 'email' => 'jordan.reyes@lumenfreight.example'],
             'updateCardSubscription' => ['state' => 'deactivated', 'deactivationReason' => 'cardholder_offboarded'],
             'unlockCardVerificationAttempts' => ['cardId' => self::CARD],
-            'createEnrollmentLink' => ['subaccountId' => $sub, 'kind' => 'cardholder', 'customerReferenceId' => 'driver-0042',
-                'organizationName' => 'Lumen Freight'],
+            'createEnrollmentLink' => ['subaccountId' => $sub, 'kind' => 'cardholder', 'customerReferenceId' => '12121212-1212-4212-8212-121212121212',
+                'organizationName' => 'Lumen Freight', 'platformName' => 'Northwind Travel'],
             'getEnrollmentMethods' => ['bin' => '42424242', 'subaccountId' => $sub],
             'createNetworkBulkConfirmation' => ['requestId' => 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'subaccountId' => $sub,
                 'network' => 'MASTERCARD', 'bin' => '55555555', 'grade' => 'high', 'company' => $company, 'cardAdmin' => $cardAdmin],
@@ -229,7 +229,7 @@ final class ReferenceSamplesTest extends TestCase
             'simulateTransactionScenario' => ['scenario' => 'simple_purchase', 'cardId' => self::CARD, 'subaccountId' => $sub,
                 'amount' => 1500, 'currency' => 'USD'],
             // Banking API
-            'backfillBankAccount' => ['startDate' => '2026-06-01', 'endDate' => '2026-06-30'],
+            'backfillBankAccount' => ['startDate' => '2026-09-01', 'endDate' => '2026-11-30'],
             'linkEnrolledCards' => ['subaccountId' => $sub],
             'runBankAccountMaintenance' => ['subaccountId' => $sub],
             'updateBankAccount' => ['cardIds' => [self::CARD]],

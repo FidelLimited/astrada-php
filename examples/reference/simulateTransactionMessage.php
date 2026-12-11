@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$accepted = $client->sandbox->simulateTransactionMessage('44444444-4444-4444-8444-444444444444', [
+$accepted = $client->sandbox->simulateTransactionMessage('88888888-8888-4888-8888-888888888888', [
     'type' => 'settlement',
 ]);
 

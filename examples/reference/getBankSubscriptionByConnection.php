@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$subscription = $client->bankSubscriptions->getByConnection('lumen-freight-connection-0001');
+$subscription = $client->bankSubscriptions->getByConnection('conn_sample_0001');
 
 echo $subscription->getId(), ' ', $subscription->getState(), "\n";
 # endregion sample

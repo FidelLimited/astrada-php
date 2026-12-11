@@ -549,7 +549,7 @@ class NetworkBulkFeedWebhookPayload implements ModelInterface, ArrayAccess, Json
     /**
      * Sets type
      *
-     * @param string|null $type The feed's delivery rail at the time of the transition. `null` while a `VISA` feed created without a type is still discovering its rail; the `submitted` to `active` transition carries the rail that confirmed (`VBDS` or `VCF`). Sent on every delivery since late September 2026; a delivery from before then may not include it, for example when it is resent.
+     * @param string|null $type The feed's delivery rail at the time of the transition. `null` while a `VISA` feed created without a type is still discovering its rail; the `submitted` to `active` transition carries the rail that confirmed (`VBDS` or `VCF`). Sent on every delivery since 2026-09-24; a delivery from before then may not include it, for example when it is resent.
      *
      * @return $this
      */

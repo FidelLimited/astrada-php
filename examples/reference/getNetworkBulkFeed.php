@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
-$feed = $client->networkBulkFeeds->get('88888888-8888-4888-8888-888888888888');
+$feed = $client->networkBulkFeeds->get('66666666-6666-4666-8666-666666666666');
 
 echo $feed->getNetworkReference(), ' ', $feed->getState(), "\n";
 # endregion sample

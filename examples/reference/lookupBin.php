@@ -18,6 +18,7 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 # region sample
 $client = new \Astrada\Client(environment: 'sandbox'); // reads the three ASTRADA_ variables
 
+// A BIN is the first 6 to 11 digits of a card number; send more for a closer match.
 $bin = $client->binLookup->lookup('424242');
 
 echo $bin->getNetwork(), ' ', $bin->getIssuerName(), "\n";
