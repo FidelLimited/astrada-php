@@ -65,10 +65,12 @@ use Psr\Http\Message\ServerRequestInterface;
 const ALLOWED_SCOPES = [
     'subaccounts:read',
     'card-subscriptions:read',
-    'card-subscriptions:write',
+    'card-subscriptions:create',
+    'card-subscriptions:write', // only until Astrada has switched your SDK client to :create
     'card-verifications:read',
     'card-verifications:write',
     'enrollment-methods:write',
+    'network-bulk-enrollments:write',
     'banking:read',
     'banking:write',
 ];
