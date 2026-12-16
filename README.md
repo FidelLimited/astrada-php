@@ -128,9 +128,10 @@ On a sandbox self sign-up account (one client for both uses, never in production
 $token = $client->mintSdkAccessToken(
     (string) getenv('ASTRADA_SDK_CLIENT_ID'),
     (string) getenv('ASTRADA_SDK_CLIENT_SECRET'),
-    allowedScopes: ['subaccounts:read', 'card-subscriptions:read', 'card-subscriptions:write',
+    allowedScopes: ['subaccounts:read', 'card-subscriptions:read', 'card-subscriptions:create',
+        'card-subscriptions:write', // only until Astrada has switched your SDK client to :create
         'card-verifications:read', 'card-verifications:write', 'enrollment-methods:write',
-        'banking:read', 'banking:write'], // Example: replace with the scopes the browser calls need
+        'network-bulk-enrollments:write', 'banking:read', 'banking:write'], // Example: replace with the scopes the browser calls need
 ); // return this from your backend's token route, as plain text
 ```
 
