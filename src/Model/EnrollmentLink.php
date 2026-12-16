@@ -37,7 +37,7 @@ use Astrada\ObjectSerializer;
 /**
  * EnrollmentLink Class Doc Comment
  *
- * @description An enrollment link to the Astrada-hosted page where people enroll their own cards into one subaccount. The link&#39;s &#x60;url&#x60; is returned only by the request that creates it.
+ * @description An enrollment link to the Astrada-hosted page where people enroll their own cards into one subaccount, or an admin connects the company&#39;s bank to it. The link&#39;s &#x60;url&#x60; is returned only by the request that creates it.
  * @package  Astrada
  * @author   OpenAPI Generator team
  * @link     https://openapi-generator.tech
@@ -65,6 +65,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => 'string',
         'subaccountId' => 'string',
         'startingPoint' => 'string',
+        'bankCountryCode' => 'string',
         'state' => 'string',
         'expiresAt' => '\DateTime',
         'maxUses' => 'int',
@@ -73,6 +74,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => 'string',
         'platformName' => 'string',
         'organizationName' => 'string',
+        'returnUrl' => 'string',
         'createdBy' => '\Astrada\Model\EnrollmentLinkCreatedBy',
         'createdAt' => '\DateTime',
         'updatedAt' => '\DateTime',
@@ -91,6 +93,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => null,
         'subaccountId' => 'uuid',
         'startingPoint' => null,
+        'bankCountryCode' => null,
         'state' => null,
         'expiresAt' => 'date-time',
         'maxUses' => null,
@@ -99,6 +102,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => 'uuid',
         'platformName' => null,
         'organizationName' => null,
+        'returnUrl' => 'uri',
         'createdBy' => null,
         'createdAt' => 'date-time',
         'updatedAt' => 'date-time',
@@ -117,6 +121,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => false,
         'subaccountId' => false,
         'startingPoint' => false,
+        'bankCountryCode' => false,
         'state' => false,
         'expiresAt' => false,
         'maxUses' => false,
@@ -125,6 +130,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => false,
         'platformName' => false,
         'organizationName' => false,
+        'returnUrl' => false,
         'createdBy' => false,
         'createdAt' => false,
         'updatedAt' => false,
@@ -223,6 +229,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => 'kind',
         'subaccountId' => 'subaccountId',
         'startingPoint' => 'startingPoint',
+        'bankCountryCode' => 'bankCountryCode',
         'state' => 'state',
         'expiresAt' => 'expiresAt',
         'maxUses' => 'maxUses',
@@ -231,6 +238,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => 'customerReferenceId',
         'platformName' => 'platformName',
         'organizationName' => 'organizationName',
+        'returnUrl' => 'returnUrl',
         'createdBy' => 'createdBy',
         'createdAt' => 'createdAt',
         'updatedAt' => 'updatedAt',
@@ -249,6 +257,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => 'setKind',
         'subaccountId' => 'setSubaccountId',
         'startingPoint' => 'setStartingPoint',
+        'bankCountryCode' => 'setBankCountryCode',
         'state' => 'setState',
         'expiresAt' => 'setExpiresAt',
         'maxUses' => 'setMaxUses',
@@ -257,6 +266,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => 'setCustomerReferenceId',
         'platformName' => 'setPlatformName',
         'organizationName' => 'setOrganizationName',
+        'returnUrl' => 'setReturnUrl',
         'createdBy' => 'setCreatedBy',
         'createdAt' => 'setCreatedAt',
         'updatedAt' => 'setUpdatedAt',
@@ -275,6 +285,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'kind' => 'getKind',
         'subaccountId' => 'getSubaccountId',
         'startingPoint' => 'getStartingPoint',
+        'bankCountryCode' => 'getBankCountryCode',
         'state' => 'getState',
         'expiresAt' => 'getExpiresAt',
         'maxUses' => 'getMaxUses',
@@ -283,6 +294,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         'customerReferenceId' => 'getCustomerReferenceId',
         'platformName' => 'getPlatformName',
         'organizationName' => 'getOrganizationName',
+        'returnUrl' => 'getReturnUrl',
         'createdBy' => 'getCreatedBy',
         'createdAt' => 'getCreatedAt',
         'updatedAt' => 'getUpdatedAt',
@@ -351,6 +363,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         $this->setIfExists('kind', $data ?? [], null);
         $this->setIfExists('subaccountId', $data ?? [], null);
         $this->setIfExists('startingPoint', $data ?? [], null);
+        $this->setIfExists('bankCountryCode', $data ?? [], null);
         $this->setIfExists('state', $data ?? [], null);
         $this->setIfExists('expiresAt', $data ?? [], null);
         $this->setIfExists('maxUses', $data ?? [], null);
@@ -359,6 +372,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         $this->setIfExists('customerReferenceId', $data ?? [], null);
         $this->setIfExists('platformName', $data ?? [], null);
         $this->setIfExists('organizationName', $data ?? [], null);
+        $this->setIfExists('returnUrl', $data ?? [], null);
         $this->setIfExists('createdBy', $data ?? [], null);
         $this->setIfExists('createdAt', $data ?? [], null);
         $this->setIfExists('updatedAt', $data ?? [], null);
@@ -408,6 +422,10 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
         if ($this->container['startingPoint'] === null) {
             $invalidProperties[] = "'startingPoint' can't be null";
         }
+        if (!is_null($this->container['bankCountryCode']) && !preg_match("/^[A-Z]{3}$/", $this->container['bankCountryCode'])) {
+            $invalidProperties[] = "invalid value for 'bankCountryCode', must be conform to the pattern /^[A-Z]{3}$/.";
+        }
+
         if ($this->container['state'] === null) {
             $invalidProperties[] = "'state' can't be null";
         }
@@ -541,7 +559,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
     /**
      * Sets subaccountId
      *
-     * @param string $subaccountId The subaccount that cards enrolled through the link join.
+     * @param string $subaccountId The subaccount that cards and banks connected through the link join.
      *
      * @return $this
      */
@@ -568,7 +586,7 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
     /**
      * Sets startingPoint
      *
-     * @param string $startingPoint Where the hosted page starts. Only `card` is available now; links made before the field existed read as `card`.
+     * @param string $startingPoint - `card`: a person enrolls their own card. Links made before the field existed read as   `card`. - `bank-setup`: an admin connects the company's bank. - `card-and-bank`: an admin connects a company card and its bank.
      *
      * @return $this
      */
@@ -578,6 +596,38 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
             throw new InvalidArgumentException('non-nullable startingPoint cannot be null');
         }
         $this->container['startingPoint'] = $startingPoint;
+
+        return $this;
+    }
+
+    /**
+     * Gets bankCountryCode
+     *
+     * @return string|null
+     */
+    public function getBankCountryCode(): ?string
+    {
+        return $this->container['bankCountryCode'];
+    }
+
+    /**
+     * Sets bankCountryCode
+     *
+     * @param string|null $bankCountryCode The bank country given when a `bank-setup` link was created. Absent when none was given.
+     *
+     * @return $this
+     */
+    public function setBankCountryCode(?string $bankCountryCode): static
+    {
+        if (is_null($bankCountryCode)) {
+            throw new InvalidArgumentException('non-nullable bankCountryCode cannot be null');
+        }
+
+        if ((!preg_match("/^[A-Z]{3}$/", ObjectSerializer::toString($bankCountryCode)))) {
+            throw new InvalidArgumentException("invalid value for \$bankCountryCode when calling EnrollmentLink., must conform to the pattern /^[A-Z]{3}$/.");
+        }
+
+        $this->container['bankCountryCode'] = $bankCountryCode;
 
         return $this;
     }
@@ -794,6 +844,33 @@ class EnrollmentLink implements ModelInterface, ArrayAccess, JsonSerializable
             throw new InvalidArgumentException('non-nullable organizationName cannot be null');
         }
         $this->container['organizationName'] = $organizationName;
+
+        return $this;
+    }
+
+    /**
+     * Gets returnUrl
+     *
+     * @return string|null
+     */
+    public function getReturnUrl(): ?string
+    {
+        return $this->container['returnUrl'];
+    }
+
+    /**
+     * Sets returnUrl
+     *
+     * @param string|null $returnUrl The return address given when the link was created. Absent when none was given.
+     *
+     * @return $this
+     */
+    public function setReturnUrl(?string $returnUrl): static
+    {
+        if (is_null($returnUrl)) {
+            throw new InvalidArgumentException('non-nullable returnUrl cannot be null');
+        }
+        $this->container['returnUrl'] = $returnUrl;
 
         return $this;
     }

@@ -64,7 +64,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => 'string',
         'platformName' => 'string',
         'organizationName' => 'string',
+        'returnUrl' => 'string',
         'startingPoint' => 'string',
+        'bankCountryCode' => 'string',
         'expiresInHours' => 'int',
         'maxUses' => 'int'
     ];
@@ -80,7 +82,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => 'uuid',
         'platformName' => null,
         'organizationName' => null,
+        'returnUrl' => 'uri',
         'startingPoint' => null,
+        'bankCountryCode' => null,
         'expiresInHours' => null,
         'maxUses' => null
     ];
@@ -96,7 +100,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => false,
         'platformName' => false,
         'organizationName' => false,
+        'returnUrl' => false,
         'startingPoint' => false,
+        'bankCountryCode' => false,
         'expiresInHours' => false,
         'maxUses' => false
     ];
@@ -192,7 +198,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => 'customerReferenceId',
         'platformName' => 'platformName',
         'organizationName' => 'organizationName',
+        'returnUrl' => 'returnUrl',
         'startingPoint' => 'startingPoint',
+        'bankCountryCode' => 'bankCountryCode',
         'expiresInHours' => 'expiresInHours',
         'maxUses' => 'maxUses'
     ];
@@ -208,7 +216,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => 'setCustomerReferenceId',
         'platformName' => 'setPlatformName',
         'organizationName' => 'setOrganizationName',
+        'returnUrl' => 'setReturnUrl',
         'startingPoint' => 'setStartingPoint',
+        'bankCountryCode' => 'setBankCountryCode',
         'expiresInHours' => 'setExpiresInHours',
         'maxUses' => 'setMaxUses'
     ];
@@ -224,7 +234,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         'customerReferenceId' => 'getCustomerReferenceId',
         'platformName' => 'getPlatformName',
         'organizationName' => 'getOrganizationName',
+        'returnUrl' => 'getReturnUrl',
         'startingPoint' => 'getStartingPoint',
+        'bankCountryCode' => 'getBankCountryCode',
         'expiresInHours' => 'getExpiresInHours',
         'maxUses' => 'getMaxUses'
     ];
@@ -290,7 +302,9 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
         $this->setIfExists('customerReferenceId', $data ?? [], null);
         $this->setIfExists('platformName', $data ?? [], null);
         $this->setIfExists('organizationName', $data ?? [], null);
+        $this->setIfExists('returnUrl', $data ?? [], null);
         $this->setIfExists('startingPoint', $data ?? [], 'card');
+        $this->setIfExists('bankCountryCode', $data ?? [], null);
         $this->setIfExists('expiresInHours', $data ?? [], null);
         $this->setIfExists('maxUses', $data ?? [], null);
     }
@@ -344,6 +358,14 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
             $invalidProperties[] = "invalid value for 'organizationName', the character length must be bigger than or equal to 1.";
         }
 
+        if (!is_null($this->container['returnUrl']) && (mb_strlen($this->container['returnUrl']) > 500)) {
+            $invalidProperties[] = "invalid value for 'returnUrl', the character length must be smaller than or equal to 500.";
+        }
+
+        if (!is_null($this->container['bankCountryCode']) && !preg_match("/^[A-Z]{3}$/", $this->container['bankCountryCode'])) {
+            $invalidProperties[] = "invalid value for 'bankCountryCode', must be conform to the pattern /^[A-Z]{3}$/.";
+        }
+
         if (!is_null($this->container['expiresInHours']) && ($this->container['expiresInHours'] > 720)) {
             $invalidProperties[] = "invalid value for 'expiresInHours', must be smaller than or equal to 720.";
         }
@@ -388,7 +410,7 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     /**
      * Sets subaccountId
      *
-     * @param string $subaccountId The subaccount that cards enrolled through the link join. It must be one of your subaccounts.
+     * @param string $subaccountId The subaccount that cards and banks connected through the link join. It must be one of your subaccounts.
      *
      * @return $this
      */
@@ -415,7 +437,7 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     /**
      * Sets kind
      *
-     * @param string $kind `cardholder` for a personal link, `team` for a team link.
+     * @param string $kind `cardholder` for a personal link, `team` for a team link. A `bank-setup` or `card-and-bank` link is always `cardholder`; with `team` it answers `400`.
      *
      * @return $this
      */
@@ -442,7 +464,7 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     /**
      * Sets customerReferenceId
      *
-     * @param string|null $customerReferenceId Your reference for the link, such as the employee a personal link is for. It must be a UUID, as `customerReferenceId` on `POST /card-subscriptions` is; any other value answers `400`. A session from the link can create card subscriptions only with this reference.
+     * @param string|null $customerReferenceId Your reference for the link, such as the employee a personal link is for. It must be a UUID, as `customerReferenceId` on `POST /card-subscriptions` is; any other value answers `400`. A session from the link can create card subscriptions only with this reference. On a `bank-setup` link, which enrolls no card, it answers `400`.
      *
      * @return $this
      */
@@ -525,6 +547,37 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     }
 
     /**
+     * Gets returnUrl
+     *
+     * @return string|null
+     */
+    public function getReturnUrl(): ?string
+    {
+        return $this->container['returnUrl'];
+    }
+
+    /**
+     * Sets returnUrl
+     *
+     * @param string|null $returnUrl Where the button on the hosted page's last screen takes the person: an `https` address on a domain name. One with a port, a user name, a password or an IP address is refused. Without a `returnUrl` the last screen has no button.
+     *
+     * @return $this
+     */
+    public function setReturnUrl(?string $returnUrl): static
+    {
+        if (is_null($returnUrl)) {
+            throw new InvalidArgumentException('non-nullable returnUrl cannot be null');
+        }
+        if ((mb_strlen($returnUrl) > 500)) {
+            throw new InvalidArgumentException('invalid length for $returnUrl when calling EnrollmentLinkCreateParams., must be smaller than or equal to 500.');
+        }
+
+        $this->container['returnUrl'] = $returnUrl;
+
+        return $this;
+    }
+
+    /**
      * Gets startingPoint
      *
      * @return string|null
@@ -537,7 +590,7 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     /**
      * Sets startingPoint
      *
-     * @param string|null $startingPoint Where the hosted page starts. Only `card` is available now; any other value answers `400`.
+     * @param string|null $startingPoint What the link connects, and where the hosted page starts:  - `card`: a person enrolls their own card. - `bank-setup`: an admin connects the company's bank. The page opens on the bank step   and takes no card. The subaccount's `enrollmentPolicy.bankEnrollment` must be `on`. - `card-and-bank`: an admin connects a company card and its bank. The page asks for the   card's first digits, connects the bank that issued it, then offers to enroll the card,   which the admin can skip. Card enrollment must not be off, and `bankEnrollment` must   be `on`.  Any other value answers `400`.
      *
      * @return $this
      */
@@ -547,6 +600,38 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
             throw new InvalidArgumentException('non-nullable startingPoint cannot be null');
         }
         $this->container['startingPoint'] = $startingPoint;
+
+        return $this;
+    }
+
+    /**
+     * Gets bankCountryCode
+     *
+     * @return string|null
+     */
+    public function getBankCountryCode(): ?string
+    {
+        return $this->container['bankCountryCode'];
+    }
+
+    /**
+     * Sets bankCountryCode
+     *
+     * @param string|null $bankCountryCode `bank-setup` links only: the country of the company's bank, as an ISO 3166-1 alpha-3 code. `USA` and `CAN` work on every account that uses the default bank provider, Plaid. A country Astrada cannot connect for the subaccount answers `400` `BANK_COUNTRY_NOT_AVAILABLE`. Default: the `defaultCountryCode` of the subaccount's `bankLinkingPolicy`, or `USA` when it has none. On any other link it answers `400`; on a `card-and-bank` link the card's country is the bank's.
+     *
+     * @return $this
+     */
+    public function setBankCountryCode(?string $bankCountryCode): static
+    {
+        if (is_null($bankCountryCode)) {
+            throw new InvalidArgumentException('non-nullable bankCountryCode cannot be null');
+        }
+
+        if ((!preg_match("/^[A-Z]{3}$/", ObjectSerializer::toString($bankCountryCode)))) {
+            throw new InvalidArgumentException("invalid value for \$bankCountryCode when calling EnrollmentLinkCreateParams., must conform to the pattern /^[A-Z]{3}$/.");
+        }
+
+        $this->container['bankCountryCode'] = $bankCountryCode;
 
         return $this;
     }
@@ -564,7 +649,7 @@ class EnrollmentLinkCreateParams implements ModelInterface, ArrayAccess, JsonSer
     /**
      * Sets expiresInHours
      *
-     * @param int|null $expiresInHours How long the link can start sessions. Default: 168 (7 days) for a personal link, 336 (14 days) for a team link.
+     * @param int|null $expiresInHours How long the link can start sessions. Default: 168 (7 days) for a personal link, 336 (14 days) for a team link, 72 (3 days) for a `bank-setup` or `card-and-bank` link.
      *
      * @return $this
      */
