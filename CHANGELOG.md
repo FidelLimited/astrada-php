@@ -2,8 +2,11 @@
 
 ## 0.4.0 (2026-12-16)
 
-- feat(gateway): send Retry-After: 1 on a throttled 429
-- feat(docs): show our SDKs' samples on the reference pages
+- feat(links): `returnUrl` on an enrollment link gives the hosted page's last screen a button back to your app
+- feat(links): `startingPoint` on an enrollment link: `bank-setup` connects a company's bank, `card-and-bank` connects a card and then its bank
+- feat(links): the enums `EnrollmentLinkConflictCode` and `EnrollmentLinkCreateValidationProblemCode` have new cases, so a `match` over one of them needs a `default`
+- docs(auth): an SDK client enrolls cards with `card-subscriptions:create`, which can't deactivate a card or change a bank account
+- docs(banking): `PATCH /bank-accounts/{bankAccountId}` needs `card-subscriptions:write` as well as `banking:write`
 
 ## 0.3.7 (2026-12-16)
 
