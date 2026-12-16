@@ -10,5 +10,5 @@ namespace Astrada;
  */
 final class Version
 {
-    public const VERSION = '0.3.7';
+    public const VERSION = '0.4.0';
 }

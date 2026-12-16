@@ -15,5 +15,6 @@ namespace Astrada\Enums;
 enum EnrollmentLinkCreateValidationProblemCode: string
 {
     case LINK_NAME_NOT_ALLOWED = 'LINK_NAME_NOT_ALLOWED';
+    case BANK_COUNTRY_NOT_AVAILABLE = 'BANK_COUNTRY_NOT_AVAILABLE';
     case IDEMPOTENCY_KEY_INVALID = 'IDEMPOTENCY_KEY_INVALID';
 }
